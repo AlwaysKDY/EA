@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import com.example.ea.model.User
 
 @Dao
@@ -13,4 +14,7 @@ interface UserDao {
 
     @Query("SELECT * FROM user WHERE username = :username LIMIT 1")
     suspend fun getUserByUsername(username: String): User?
+
+    @Update
+    suspend fun update(user: User)
 }
