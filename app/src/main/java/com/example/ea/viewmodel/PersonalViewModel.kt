@@ -56,7 +56,7 @@ class PersonalViewModel(application: Application) : AndroidViewModel(application
     @RequiresApi(Build.VERSION_CODES.O)
     fun login(username: String, password: String) {
         viewModelScope.launch {
-            when (val result = repo.login(username, password)) {
+            when (repo.login(username, password)) {
                 is LoginResult.Success -> {
                     _loginState.value = LoginState.Success("登录成功")
                     _loggedInUser.value = username
