@@ -7,7 +7,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ea.repository.UserRepository
 import com.example.ea.repository.UserRepository.LoginResult
-import com.example.ea.util.EmailSender
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -21,6 +20,9 @@ class PersonalViewModel(application: Application) : AndroidViewModel(application
 
     val sentCode = MutableStateFlow("")
     val emailInput = MutableStateFlow("")
+
+    private val _loggedInUser = MutableStateFlow<String?>(null)
+    val loggedInUser: StateFlow<String?> = _loggedInUser
 
     fun sendCodeToEmail() {
         val code = (100000..999999).random().toString()
@@ -55,7 +57,10 @@ class PersonalViewModel(application: Application) : AndroidViewModel(application
     fun login(username: String, password: String) {
         viewModelScope.launch {
             when (val result = repo.login(username, password)) {
-                is LoginResult.Success -> _loginState.value = LoginState.Success("登录成功")
+                is LoginResult.Success -> {
+                    _loginState.value = LoginState.Success("登录成功")
+                    _loggedInUser.value = username
+                }
                 is LoginResult.UserNotFound -> _loginState.value = LoginState.Failure("用户不存在")
                 is LoginResult.WrongPassword -> _loginState.value = LoginState.Failure("密码错误")
             }
@@ -89,6 +94,7 @@ class PersonalViewModel(application: Application) : AndroidViewModel(application
 
     fun logout() {
         _loginState.value = LoginState.LoggedOut
+        _loggedInUser.value = null
     }
 }
 
