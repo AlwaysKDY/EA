@@ -1,23 +1,27 @@
 package com.example.ea.viewmodel
 
 import android.app.Application
-import android.content.Context
 import android.os.Build
-import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.ea.bluetooth.BluetoothManager
+import com.example.ea.bluetooth.CommandBuilder
+import com.example.ea.model.DataPointEntity
+import com.example.ea.model.RecordEntity
 import com.example.ea.repository.DeviceRepository
+import com.example.ea.repository.RecordRepository
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import com.example.ea.bluetooth.CommandBuilder
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.random.Random
 
 class DeviceViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val deviceRepository = DeviceRepository(application.applicationContext)
+    private val deviceRepository = DeviceRepository(application)
+    private val recordRepository = RecordRepository(application)
 
     private val _deviceList = MutableStateFlow<List<String>>(emptyList())
     val deviceList: StateFlow<List<String>> = _deviceList
@@ -31,22 +35,29 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
     private val _isConnecting = MutableStateFlow(false)
     val isConnecting: StateFlow<Boolean> = _isConnecting
 
-    // 扫描设备
+    private val _isDetecting = MutableStateFlow(false)
+    val isDetecting: StateFlow<Boolean> = _isDetecting
+
+    private val _activeRecord = MutableStateFlow<RecordEntity?>(null)
+    val activeRecord: StateFlow<RecordEntity?> = _activeRecord
+
+    private var activeRecordId: Long = -1L
+    private var listeningJob: Job? = null
+
     @RequiresApi(Build.VERSION_CODES.S)
-    fun scanDevices(context: Context) {
+    fun scanDevices(context: android.content.Context) {
         viewModelScope.launch {
             deviceRepository.getDevices().collect { devices ->
                 _deviceList.value = devices
                 if (devices.isEmpty()) {
-                    Toast.makeText(context, "未发现可用蓝牙设备", Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(context, "未发现可用蓝牙设备", android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
         }
     }
 
-    // 连接设备
     @RequiresApi(Build.VERSION_CODES.S)
-    fun connectToDevice(deviceName: String, context: Context) {
+    fun connectToDevice(deviceName: String, context: android.content.Context) {
         viewModelScope.launch {
             _isConnecting.value = true
             val success = deviceRepository.connectToDevice(deviceName)
@@ -55,58 +66,142 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
             if (success) {
                 _isConnected.value = true
                 _currentDevice.value = deviceName
-                Toast.makeText(context, "连接成功：$deviceName", Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(context, "连接成功：$deviceName", android.widget.Toast.LENGTH_SHORT).show()
             } else {
                 _isConnected.value = false
                 _currentDevice.value = null
-                Toast.makeText(context, "❌ 连接失败，请检查设备", Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(context, "❌ 连接失败，请检查设备", android.widget.Toast.LENGTH_SHORT).show()
             }
         }
     }
 
-    private val _isDetecting = MutableStateFlow(false)
-    val isDetecting: StateFlow<Boolean> = _isDetecting
+    private suspend fun startNewRecord(userId: Int, deviceName: String, mode: String, duration: Int, interval: Int?): Long {
+        val record = RecordEntity(
+            userId = userId,
+            deviceName = deviceName,
+            timestamp = System.currentTimeMillis(),
+            mode = mode,
+            duration = duration,
+            interval = interval,
+            diagnosis = null
+        )
+        val recordId = recordRepository.insertOnlyRecord(record)
+        _activeRecord.value = record.copy(id = recordId)
+        activeRecordId = recordId
+        return recordId
+    }
 
     fun sendTimedDetection(intervalSeconds: Int) {
-        val cmd = CommandBuilder.build(0x01, intervalSeconds.toByte())
         viewModelScope.launch {
-            deviceRepository.sendCommand(cmd)
-            _isDetecting.value = true
+            val recordId = startNewRecord(
+                userId = 1,
+                deviceName = currentDevice.value ?: "未知设备",
+                mode = "定时",
+                duration = intervalSeconds,
+                interval = intervalSeconds
+            )
+            val cmd = CommandBuilder.build(0x01, intervalSeconds.toByte())
+            if (deviceRepository.sendCommand(cmd)) {
+                _isDetecting.value = true
+                startListeningForData(recordId)
+            }
         }
     }
 
     fun sendContinuousDetection(durationSeconds: Int) {
-        val cmd = CommandBuilder.build(0x02, durationSeconds.toByte())
         viewModelScope.launch {
-            deviceRepository.sendCommand(cmd)
-            _isDetecting.value = true
-        }
-    }
-
-    fun sendStopCommand() {
-        val cmd = CommandBuilder.build(0x03, 0x00)
-        viewModelScope.launch {
-            deviceRepository.sendCommand(cmd)
-            _isDetecting.value = false
-        }
-    }
-
-    fun handleResponseIfAny() {
-        viewModelScope.launch {
-            if (!isConnected.value) return@launch
-            val raw = deviceRepository.readResponse()
-            if (raw != null) {
-                // TODO: val point = parse(raw)
-                // TODO: recordPoint(point)
+            val recordId = startNewRecord(
+                userId = 1,
+                deviceName = currentDevice.value ?: "未知设备",
+                mode = "连续",
+                duration = durationSeconds,
+                interval = null
+            )
+            val cmd = CommandBuilder.build(0x02, durationSeconds.toByte())
+            if (deviceRepository.sendCommand(cmd)) {
+                _isDetecting.value = true
+                startListeningForData(recordId)
             }
         }
     }
 
-    // 断开连接
+    fun sendStopCommand() {
+        viewModelScope.launch {
+            deviceRepository.sendCommand(CommandBuilder.build(0x03, 0x00))
+            _isDetecting.value = false
+            stopListening()
+        }
+    }
+
     fun disconnectDevice() {
         deviceRepository.disconnect()
         _isConnected.value = false
         _currentDevice.value = null
         _isConnecting.value = false
+    }
+
+    private fun startListeningForData(recordId: Long) {
+        listeningJob?.cancel()
+
+        listeningJob = viewModelScope.launch(Dispatchers.IO) {
+            while (isActive && isDetecting.value) {
+                // 1. 真正的蓝牙数据
+                //val raw = deviceRepository.readResponse()
+
+                // 2. 模拟测试数据（当 raw 为 null 时）
+                val raw = generateFakeData()
+
+                raw.let {
+                    parseRawData(it, recordId)?.let { point ->
+                        recordPoint(point)
+                    }
+                }
+
+                delay(1000L)
+            }
+        }
+    }
+
+    private fun generateFakeData(): ByteArray {
+        val buffer = ByteBuffer.allocate(24).order(ByteOrder.LITTLE_ENDIAN)
+        buffer.putLong(System.currentTimeMillis())         // timestamp
+        buffer.putFloat((130..150).random().toFloat())     // Na
+        buffer.putFloat((3..6).random() + 0.1f)            // K
+        buffer.putFloat((1..3).random() + 0.05f)           // Ca
+        buffer.putFloat(Random.nextDouble(6.8, 7.8).toFloat())   // pH
+        return buffer.array()
+    }
+
+    fun stopListening() {
+        listeningJob?.cancel()
+    }
+
+    private fun parseRawData(raw: ByteArray, recordId: Long): DataPointEntity? {
+        return try {
+            if (raw.size < 24) return null
+            val buffer = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
+            val timestamp = buffer.long
+            val na = buffer.float
+            val k = buffer.float
+            val ca = buffer.float
+            val ph = buffer.float
+            DataPointEntity(
+                recordId = recordId,
+                timestamp = timestamp,
+                na = na,
+                k = k,
+                ca = ca,
+                ph = ph
+            )
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    private fun recordPoint(point: DataPointEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            recordRepository.insertOnlyPoints(listOf(point))
+        }
     }
 }

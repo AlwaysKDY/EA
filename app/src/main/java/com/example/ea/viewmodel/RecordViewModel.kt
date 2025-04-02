@@ -23,55 +23,6 @@ class RecordViewModel(application: Application) : AndroidViewModel(application) 
     private val _diagnosis = MutableStateFlow<String?>(null)
     val diagnosis: StateFlow<String?> = _diagnosis
 
-    init {
-        viewModelScope.launch {
-            try {
-                if (repository.getAllRecords().isEmpty()) {
-                    val now = System.currentTimeMillis()
-                    val fakeRecords = listOf(
-                        RecordEntity(
-                            userId = 1,
-                            deviceName = "Device A",
-                            timestamp = now,
-                            mode = "定时",
-                            duration = 60,
-                            interval = 10,
-                            diagnosis = null
-                        ),
-                        RecordEntity(
-                            userId = 1,
-                            deviceName = "Device B",
-                            timestamp = now - 100_000,
-                            mode = "连续",
-                            duration = 120,
-                            interval = null,
-                            diagnosis = null
-                        )
-                    )
-
-                    for (record in fakeRecords) {
-                        val id = repository.insertOnlyRecord(record)
-                        val points = List(6) { i ->
-                            DataPointEntity(
-                                recordId = id,
-                                timestamp = now + i * 10_000L,
-                                na = (130 + i).toFloat(),
-                                k = 3.5f + i * 0.1f,
-                                ca = 2.0f + i * 0.05f,
-                                ph = 9.0f + (i - 3) * 0.1f
-                            )
-                        }
-                        repository.insertOnlyPoints(points)
-                    }
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-
-            loadRecords()
-        }
-    }
-
     fun loadRecords() {
         viewModelScope.launch {
             _recordList.value = repository.getAllRecords()

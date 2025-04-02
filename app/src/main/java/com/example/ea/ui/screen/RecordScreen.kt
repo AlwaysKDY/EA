@@ -1,7 +1,6 @@
 package com.example.ea.ui.screen
 
 import android.annotation.SuppressLint
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -47,8 +46,7 @@ fun RecordScreen(
                 RecordItem(
                     record = record,
                     onClick = { navController.navigate(Destinations.chart(record.id)) },
-                    onDelete = { viewModel.deleteRecord(record.id) },
-                    onDiagnose = { viewModel.diagnoseRecord(record.id) }
+                    onDelete = { viewModel.deleteRecord(record.id) }
                 )
             }
         }
@@ -59,8 +57,7 @@ fun RecordScreen(
 fun RecordItem(
     record: RecordEntity,
     onClick: () -> Unit,
-    onDelete: () -> Unit,
-    onDiagnose: () -> Unit
+    onDelete: () -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -79,15 +76,36 @@ fun RecordItem(
 
             Row(horizontalArrangement = Arrangement.SpaceBetween) {
                 Button(onClick = onClick, modifier = Modifier.weight(1f)) {
-                    Text("查看图表")
+                    Text("查看详情")
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                Button(onClick = onDiagnose, modifier = Modifier.weight(1f)) {
-                    Text("一键问诊")
+                var showDeleteDialog by remember { mutableStateOf(false) }
+
+                TextButton(
+                    onClick = { showDeleteDialog = true },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("❌删除记录")
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                OutlinedButton(onClick = onDelete, modifier = Modifier.weight(1f)) {
-                    Text("删除")
+                if (showDeleteDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showDeleteDialog = false },
+                        title = { Text("确认删除") },
+                        text = { Text("确定要删除这条记录吗？此操作将彻底删除相关检测数据。") },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                showDeleteDialog = false
+                                onDelete()
+                            }) {
+                                Text("确认")
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showDeleteDialog = false }) {
+                                Text("取消")
+                            }
+                        }
+                    )
                 }
             }
         }

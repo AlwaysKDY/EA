@@ -20,6 +20,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ea.bluetooth.BluetoothPermissionBox
 import com.example.ea.viewmodel.DeviceViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @RequiresApi(Build.VERSION_CODES.S)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -201,11 +204,28 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Text(
-                text = if (isDetecting) "设备状态：检测中..." else "设备状态：空闲",
-                color = if (isDetecting) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.secondary
-            )
+            val activeRecord by viewModel.activeRecord.collectAsState()
+
+            if (isDetecting && activeRecord != null) {
+                val formatter = remember { SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()) }
+                val startTime = Date(activeRecord!!.timestamp)
+                val endTime = Date(activeRecord!!.timestamp + activeRecord!!.duration * 1000L)
+                val elapsed = System.currentTimeMillis() - activeRecord!!.timestamp
+                val progress = (elapsed / (activeRecord!!.duration * 1000f)).coerceIn(0f, 1f)
+
+                Column {
+                    Text("⏱️ 开始时间：${formatter.format(startTime)}")
+                    Text("⌛ 当前状态：检测中")
+                    Text("⏳ 预计结束：${formatter.format(endTime)}")
+                    Text("⚙ 设置：${activeRecord!!.mode}" +
+                            if (activeRecord!!.interval != null) "，每${activeRecord!!.interval}s" else "")
+                    Spacer(modifier = Modifier.height(8.dp))
+                    LinearProgressIndicator(progress = progress)
+                }
+            } else {
+                Text("设备状态：空闲", color = MaterialTheme.colorScheme.secondary)
+            }
+
         }
     }
 }
