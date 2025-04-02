@@ -91,16 +91,20 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
         return recordId
     }
 
-    fun sendTimedDetection(intervalSeconds: Int) {
+    fun sendTimedDetection(intervalSeconds: Int, durationSeconds: Int) {
         viewModelScope.launch {
             val recordId = startNewRecord(
                 userId = 1,
                 deviceName = currentDevice.value ?: "未知设备",
                 mode = "定时",
-                duration = intervalSeconds,
+                duration = durationSeconds,
                 interval = intervalSeconds
             )
-            val cmd = CommandBuilder.build(0x01, intervalSeconds.toByte())
+            val cmd = CommandBuilder.build(
+                opcode = 0x01,
+                param1 = intervalSeconds.toByte(),
+                param2 = durationSeconds.toByte()
+            )
             if (deviceRepository.sendCommand(cmd)) {
                 _isDetecting.value = true
                 startListeningForData(recordId)
@@ -117,7 +121,11 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
                 duration = durationSeconds,
                 interval = null
             )
-            val cmd = CommandBuilder.build(0x02, durationSeconds.toByte())
+            val cmd = CommandBuilder.build(
+                opcode = 0x02,
+                param1 = 0x00,
+                param2 = durationSeconds.toByte()
+            )
             if (deviceRepository.sendCommand(cmd)) {
                 _isDetecting.value = true
                 startListeningForData(recordId)
@@ -127,7 +135,12 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
 
     fun sendStopCommand() {
         viewModelScope.launch {
-            deviceRepository.sendCommand(CommandBuilder.build(0x03, 0x00))
+            val cmd = CommandBuilder.build(
+                opcode = 0x03,
+                param1 = 0x00,
+                param2 = 0x00
+            )
+            deviceRepository.sendCommand(cmd)
             _isDetecting.value = false
             stopListening()
         }

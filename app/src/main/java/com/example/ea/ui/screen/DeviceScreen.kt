@@ -3,19 +3,42 @@ package com.example.ea.ui.screen
 import android.os.Build
 import android.widget.Toast
 import androidx.annotation.RequiresApi
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Divider
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ea.bluetooth.BluetoothPermissionBox
@@ -35,11 +58,23 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
         val currentDevice by viewModel.currentDevice.collectAsState()
         val isConnecting by viewModel.isConnecting.collectAsState()
         val isDetecting by viewModel.isDetecting.collectAsState()
+        val activeRecord by viewModel.activeRecord.collectAsState()
 
-        var expanded by remember { mutableStateOf(false) }
+        // 各下拉框状态分离控制
+        val expandedDeviceList = remember { mutableStateOf(false) }
+        val expandedTimedDuration = remember { mutableStateOf(false) }
+        val expandedInterval = remember { mutableStateOf(false) }
+        val expandedContinuousDuration = remember { mutableStateOf(false) }
+
         var selectedDevice by remember { mutableStateOf<String?>(null) }
-        var interval by remember { mutableStateOf("") }
-        var duration by remember { mutableStateOf("") }
+        var selectedTimedDuration by remember { mutableStateOf("6 小时") }
+        var selectedInterval by remember { mutableStateOf("1 分钟") }
+        var selectedContinuousDuration by remember { mutableStateOf("15 分钟") }
+
+        val timedOptions = listOf("6 小时", "12 小时", "18 小时", "24 小时")
+        val intervalOptions =
+            listOf("1 分钟", "5 分钟", "10 分钟", "15 分钟", "30 分钟", "45 分钟", "60 分钟")
+        val continuousOptions = listOf("15 分钟", "30 分钟", "60 分钟")
 
         Column(
             modifier = Modifier
@@ -48,9 +83,9 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
                 .verticalScroll(rememberScrollState())
         ) {
             Text("蓝牙设备连接", style = MaterialTheme.typography.titleLarge)
-
             Spacer(modifier = Modifier.height(16.dp))
 
+            // 设备选择
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = { viewModel.scanDevices(context) }) {
                     Text("扫描设备")
@@ -59,39 +94,33 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
                 Spacer(modifier = Modifier.width(12.dp))
 
                 ExposedDropdownMenuBox(
-                    expanded = expanded,
-                    onExpandedChange = { expanded = !expanded }
+                    expanded = expandedDeviceList.value,
+                    onExpandedChange = { expandedDeviceList.value = !expandedDeviceList.value }
                 ) {
                     TextField(
                         value = selectedDevice ?: "",
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("可用设备") },
-                        trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
-                        },
+                        label = { Text("选择设备") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expandedDeviceList.value) },
                         modifier = Modifier.menuAnchor()
                     )
-
                     ExposedDropdownMenu(
-                        expanded = expanded,
-                        onDismissRequest = { expanded = false }
-                    ) {
-                        devices.forEach { device ->
-                            DropdownMenuItem(
-                                text = { Text(device) },
-                                onClick = {
-                                    selectedDevice = device
-                                    expanded = false
-                                }
-                            )
+                        expanded = expandedDeviceList.value,
+                        onDismissRequest = { expandedDeviceList.value = false }) {
+                        devices.forEach {
+                            DropdownMenuItem(text = { Text(it) }, onClick = {
+                                selectedDevice = it
+                                expandedDeviceList.value = false
+                            })
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
+            // 连接按钮组
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(
                     onClick = {
@@ -127,87 +156,174 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
             Divider()
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            Text(
-                text = if (isConnected) "✅ 已连接：$currentDevice" else "❌ 未连接",
-                color = if (isConnected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.error
-            )
+            Text("检测设置", style = MaterialTheme.typography.titleMedium)
+            Spacer(modifier = Modifier.height(8.dp))
 
-            Spacer(modifier = Modifier.height(24.dp))
-            Divider()
-            Spacer(modifier = Modifier.height(16.dp))
+            // 定时检测组
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text("🕒 定时检测", style = MaterialTheme.typography.bodyLarge)
+                    Spacer(modifier = Modifier.height(8.dp))
 
-            Text("检测模式", style = MaterialTheme.typography.titleMedium)
+                    Row(modifier = Modifier.fillMaxWidth()) {
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = interval,
-                    onValueChange = { interval = it },
-                    label = { Text("定时间隔（秒）") },
-                    modifier = Modifier.weight(1f),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
-                    onClick = {
-                        val seconds = interval.toIntOrNull()
-                        if (seconds != null && seconds > 0) {
-                            viewModel.sendTimedDetection(seconds)
-                        } else {
-                            Toast.makeText(context, "请输入合法的时间", Toast.LENGTH_SHORT).show()
+                        // 持续时间下拉框
+                        ExposedDropdownMenuBox(
+                            expanded = expandedTimedDuration.value,
+                            onExpandedChange = {
+                                expandedTimedDuration.value = !expandedTimedDuration.value
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            TextField(
+                                value = selectedTimedDuration,
+                                onValueChange = {},
+                                readOnly = true,
+                                label = { Text("持续时间") },
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedTimedDuration.value) },
+                                modifier = Modifier.menuAnchor().fillMaxWidth()
+                            )
+                            ExposedDropdownMenu(
+                                expanded = expandedTimedDuration.value,
+                                onDismissRequest = { expandedTimedDuration.value = false }
+                            ) {
+                                timedOptions.forEach {
+                                    DropdownMenuItem(text = { Text(it) }, onClick = {
+                                        selectedTimedDuration = it
+                                        expandedTimedDuration.value = false
+                                    })
+                                }
+                            }
                         }
-                    },
-                    enabled = isConnected && !isDetecting
-                ) {
-                    Text("定时检测")
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        // 检测间隔下拉框
+                        ExposedDropdownMenuBox(
+                            expanded = expandedInterval.value,
+                            onExpandedChange = { expandedInterval.value = !expandedInterval.value },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            TextField(
+                                value = selectedInterval,
+                                onValueChange = {},
+                                readOnly = true,
+                                label = { Text("检测间隔") },
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedInterval.value) },
+                                modifier = Modifier.menuAnchor().fillMaxWidth()
+                            )
+                            ExposedDropdownMenu(
+                                expanded = expandedInterval.value,
+                                onDismissRequest = { expandedInterval.value = false }
+                            ) {
+                                intervalOptions.forEach {
+                                    DropdownMenuItem(text = { Text(it) }, onClick = {
+                                        selectedInterval = it
+                                        expandedInterval.value = false
+                                    })
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Button(
+                        onClick = {
+                            val interval = selectedInterval.removeSuffix(" 分钟").toInt() * 60
+                            val duration =
+                                selectedTimedDuration.removeSuffix(" 小时").toInt() * 3600
+                            viewModel.sendTimedDetection(
+                                intervalSeconds = interval,
+                                durationSeconds = duration
+                            )
+                        },
+                        enabled = isConnected && !isDetecting,
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text("开始定时检测")
+                    }
+
+                    Text(
+                        "⚠ 每轮检测将持续 5~10 秒，自动采集数据",
+                        style = MaterialTheme.typography.labelSmall
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = duration,
-                    onValueChange = { duration = it },
-                    label = { Text("持续时间（秒）") },
-                    modifier = Modifier.weight(1f),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
-                    onClick = {
-                        val seconds = duration.toIntOrNull()
-                        if (seconds != null && seconds > 0) {
-                            viewModel.sendContinuousDetection(seconds)
-                        } else {
-                            Toast.makeText(context, "请输入合法的时间", Toast.LENGTH_SHORT).show()
+            // 连续监测组
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text("📈 连续检测", style = MaterialTheme.typography.bodyLarge)
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    ExposedDropdownMenuBox(
+                        expanded = expandedContinuousDuration.value,
+                        onExpandedChange = {
+                            expandedContinuousDuration.value = !expandedContinuousDuration.value
                         }
-                    },
-                    enabled = isConnected && !isDetecting
-                ) {
-                    Text("连续检测")
+                    ) {
+                        TextField(
+                            value = selectedContinuousDuration,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("持续时间") },
+                            modifier = Modifier.fillMaxWidth().menuAnchor()
+                        )
+                        ExposedDropdownMenu(
+                            expanded = expandedContinuousDuration.value,
+                            onDismissRequest = { expandedContinuousDuration.value = false }) {
+                            continuousOptions.forEach {
+                                DropdownMenuItem(text = { Text(it) }, onClick = {
+                                    selectedContinuousDuration = it
+                                    expandedContinuousDuration.value = false
+                                })
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Button(
+                        onClick = {
+                            val duration =
+                                selectedContinuousDuration.removeSuffix(" 分钟").toInt() * 60
+                            viewModel.sendContinuousDetection(duration)
+                        },
+                        enabled = isConnected && !isDetecting,
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text("开始连续检测")
+                    }
+
+                    Text("⚠ 默认每秒自动采集一次数据", style = MaterialTheme.typography.labelSmall)
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             Button(
                 onClick = { viewModel.sendStopCommand() },
-                enabled = isDetecting
+                enabled = isDetecting,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text("停止检测")
             }
 
+            Spacer(modifier = Modifier.height(16.dp))
+            Divider()
             Spacer(modifier = Modifier.height(12.dp))
 
-            val activeRecord by viewModel.activeRecord.collectAsState()
-
+            // 状态栏
             if (isDetecting && activeRecord != null) {
-                val formatter = remember { SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()) }
+                val formatter =
+                    remember { SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()) }
                 val startTime = Date(activeRecord!!.timestamp)
                 val endTime = Date(activeRecord!!.timestamp + activeRecord!!.duration * 1000L)
                 val elapsed = System.currentTimeMillis() - activeRecord!!.timestamp
@@ -217,15 +333,14 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
                     Text("⏱️ 开始时间：${formatter.format(startTime)}")
                     Text("⌛ 当前状态：检测中")
                     Text("⏳ 预计结束：${formatter.format(endTime)}")
-                    Text("⚙ 设置：${activeRecord!!.mode}" +
-                            if (activeRecord!!.interval != null) "，每${activeRecord!!.interval}s" else "")
+                    Text("⚙ 模式：${activeRecord!!.mode}" + (activeRecord!!.interval?.let { "，每 $it 秒" }
+                        ?: ""))
                     Spacer(modifier = Modifier.height(8.dp))
                     LinearProgressIndicator(progress = progress)
                 }
             } else {
                 Text("设备状态：空闲", color = MaterialTheme.colorScheme.secondary)
             }
-
         }
     }
 }
