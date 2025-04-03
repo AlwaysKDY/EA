@@ -45,6 +45,13 @@ android {
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.10" // 可按 BOM 调整
     }
+
+    packagingOptions {
+        resources {
+            excludes += "/META-INF/NOTICE.md"
+            excludes += "/META-INF/LICENSE.md"  // 推荐一起排除
+        }
+    }
 }
 
 dependencies {
@@ -71,7 +78,8 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.7.7")
     implementation("androidx.compose.material:material-icons-extended:1.5.4")
 
-    implementation("com.sun.mail:javax.mail:1.6.2")
+    implementation("com.sun.mail:android-mail:1.6.7")
+    implementation("com.sun.mail:android-activation:1.6.7")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

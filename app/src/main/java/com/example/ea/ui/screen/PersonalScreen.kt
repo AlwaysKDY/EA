@@ -44,7 +44,6 @@ fun PersonalScreen(viewModel: PersonalViewModel = viewModel()) {
         Text("个人中心", style = MaterialTheme.typography.titleLarge)
         Spacer(modifier = Modifier.height(16.dp))
 
-        // ✅ 登录成功后仅显示欢迎和注销
         if (loggedInUser != null) {
             Text("✅ 欢迎您，$loggedInUser", style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(16.dp))
@@ -53,7 +52,6 @@ fun PersonalScreen(viewModel: PersonalViewModel = viewModel()) {
             }
         }
 
-        // ✅ 输入区域（注册、登录）在未登录时可见，带动画过渡
         AnimatedVisibility(visible = loggedInUser == null) {
             Column {
                 OutlinedTextField(
@@ -115,7 +113,7 @@ fun PersonalScreen(viewModel: PersonalViewModel = viewModel()) {
                     Button(
                         onClick = {
                             viewModel.login(username, password)
-                            isRegistering = false // ✅ 登录时收起注册框
+                            isRegistering = false
                         },
                         modifier = Modifier.weight(1f)
                     ) {
@@ -146,11 +144,19 @@ fun PersonalScreen(viewModel: PersonalViewModel = viewModel()) {
                             modifier = Modifier.weight(2f)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
+                        val isSending by viewModel.isSendingCode.collectAsState()
+                        val canResend by viewModel.canResend.collectAsState()
+                        val cooldownSeconds by viewModel.resendCooldown.collectAsState()
                         Button(
                             onClick = { viewModel.sendCodeToEmail() },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            enabled = canResend && !isSending
                         ) {
-                            Text("发送")
+                            when {
+                                isSending -> Text("发送中...")
+                                !canResend -> Text("(${cooldownSeconds}s)后再试")
+                                else -> Text("发送")
+                            }
                         }
                     }
 
@@ -195,7 +201,10 @@ fun PersonalScreen(viewModel: PersonalViewModel = viewModel()) {
             onSendCode = { inputUsername, inputEmail ->
                 viewModel.emailInput.value = inputEmail
                 viewModel.sendCodeToEmail()
-            }
+            },
+            canResend = viewModel.canResend.collectAsState(),
+            isSending = viewModel.isSendingCode.collectAsState(),
+            cooldownSeconds = viewModel.resendCooldown.collectAsState()
         )
     }
 }

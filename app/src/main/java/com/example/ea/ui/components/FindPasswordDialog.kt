@@ -16,7 +16,10 @@ fun FindPasswordDialog(
     username: String,
     onDismiss: () -> Unit,
     onReset: (username: String, email: String, newPassword: String, code: String) -> Unit,
-    onSendCode: (username: String, email: String) -> Unit
+    onSendCode: (username: String, email: String) -> Unit,
+    canResend: State<Boolean>,
+    isSending: State<Boolean>,
+    cooldownSeconds: State<Int>
 ) {
     var inputUsername by remember { mutableStateOf(username) }
     var inputEmail by remember { mutableStateOf("") }
@@ -80,9 +83,14 @@ fun FindPasswordDialog(
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
                         onClick = { onSendCode(inputUsername, inputEmail) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        enabled = canResend.value && !isSending.value
                     ) {
-                        Text("发送")
+                        when {
+                            isSending.value -> Text("发送中...")
+                            !canResend.value -> Text("(${cooldownSeconds.value}s)后再试")
+                            else -> Text("发送")
+                        }
                     }
                 }
             }

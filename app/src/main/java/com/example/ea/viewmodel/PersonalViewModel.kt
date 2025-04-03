@@ -7,6 +7,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ea.repository.UserRepository
 import com.example.ea.repository.UserRepository.LoginResult
+import com.example.ea.util.EmailSender
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -24,16 +26,43 @@ class PersonalViewModel(application: Application) : AndroidViewModel(application
     private val _loggedInUser = MutableStateFlow<String?>(null)
     val loggedInUser: StateFlow<String?> = _loggedInUser
 
+    val isSendingCode = MutableStateFlow(false)
+    val canResend = MutableStateFlow(true)
+
     fun sendCodeToEmail() {
-        val code = (100000..999999).random().toString()
-        sentCode.value = code
-        println("✉️ 模拟发送验证码到邮箱：${emailInput.value}，验证码是 $code")
-//        viewModelScope.launch {
-//            val success = EmailSender.sendCode(emailInput.value, code)
-//            if (!success) {
-//                _loginState.value = LoginState.Failure("发送验证码失败，请检查网络或邮箱")
-//            }
-//        }
+        viewModelScope.launch {
+            if (!canResend.value) return@launch
+
+            val code = (100000..999999).random().toString()
+            sentCode.value = code
+            isSendingCode.value = true
+            canResend.value = false
+
+            val success = EmailSender.sendCode(emailInput.value, code)
+            isSendingCode.value = false
+
+            if (success) {
+                _loginState.value = LoginState.Success("验证码已发送")
+                startResendCooldown()
+            } else {
+                _loginState.value = LoginState.Failure("发送验证码失败，请检查网络或邮箱")
+                canResend.value = true
+            }
+        }
+    }
+
+    val resendCooldown = MutableStateFlow(0) // 倒计时秒数
+
+    private fun startResendCooldown() {
+        viewModelScope.launch {
+            canResend.value = false
+            for (i in 30 downTo 1) {
+                resendCooldown.value = i
+                delay(1000L)
+            }
+            canResend.value = true
+            resendCooldown.value = 0
+        }
     }
 
     @RequiresApi(Build.VERSION_CODES.O)

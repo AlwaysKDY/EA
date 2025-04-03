@@ -2,13 +2,18 @@ package com.example.ea.util
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.*
-import javax.mail.*
-import javax.mail.internet.*
+import java.util.Properties
+import javax.mail.Authenticator
+import javax.mail.Message
+import javax.mail.PasswordAuthentication
+import javax.mail.Session
+import javax.mail.Transport
+import javax.mail.internet.InternetAddress
+import javax.mail.internet.MimeMessage
 
 object EmailSender {
     private const val senderEmail = "2711009113@qq.com"
-    private const val authCode = "qvmuxhswlnvpdffg" // QQ邮箱开启SMTP后获取
+    private const val authCode = "whmobnweqfljdcfc" // QQ邮箱开启SMTP后获取
 
     suspend fun sendCode(receiver: String, code: String): Boolean = withContext(Dispatchers.IO) {
         return@withContext try {
