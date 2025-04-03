@@ -63,7 +63,7 @@ class BluetoothManager(private val context: Context) {
 
         return try {
             socket = device.createRfcommSocketToServiceRecord(sppUuid)
-            bluetoothAdapter?.cancelDiscovery()
+            bluetoothAdapter.cancelDiscovery()
 
             // ✅ 增加超时处理（5秒）
             val success = withTimeoutOrNull(5000) {

@@ -49,7 +49,7 @@ android {
     packagingOptions {
         resources {
             excludes += "/META-INF/NOTICE.md"
-            excludes += "/META-INF/LICENSE.md"  // 推荐一起排除
+            excludes += "/META-INF/LICENSE.md"
         }
     }
 }
@@ -80,6 +80,8 @@ dependencies {
 
     implementation("com.sun.mail:android-mail:1.6.7")
     implementation("com.sun.mail:android-activation:1.6.7")
+
+    implementation("androidx.datastore:datastore-preferences:1.0.0")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

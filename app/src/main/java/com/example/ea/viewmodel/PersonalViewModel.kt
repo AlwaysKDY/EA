@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.ea.datastore.AppPreferences
 import com.example.ea.repository.UserRepository
 import com.example.ea.repository.UserRepository.LoginResult
 import com.example.ea.util.EmailSender
@@ -28,6 +29,24 @@ class PersonalViewModel(application: Application) : AndroidViewModel(application
 
     val isSendingCode = MutableStateFlow(false)
     val canResend = MutableStateFlow(true)
+
+    private lateinit var prefs: AppPreferences
+
+    init {
+        viewModelScope.launch {
+            prefs = AppPreferences(getApplication())
+            prefs.isLoggedIn.collect { loggedIn ->
+                if (loggedIn) {
+                    prefs.lastUsername.collect { name ->
+                        name?.let {
+                            _loggedInUser.value = it
+                            _loginState.value = LoginState.Success("自动登录")
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     fun sendCodeToEmail() {
         viewModelScope.launch {
@@ -87,14 +106,25 @@ class PersonalViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             when (repo.login(username, password)) {
                 is LoginResult.Success -> {
+                    prefs.setLogin(username)
                     _loginState.value = LoginState.Success("登录成功")
                     _loggedInUser.value = username
+                    emailInput.value = repo.findUser(username)?.email ?: ""
                 }
                 is LoginResult.UserNotFound -> _loginState.value = LoginState.Failure("用户不存在")
                 is LoginResult.WrongPassword -> _loginState.value = LoginState.Failure("密码错误")
             }
         }
     }
+
+    fun logout() {
+        viewModelScope.launch {
+            prefs.clearLogin()
+            _loggedInUser.value = null
+            _loginState.value = LoginState.LoggedOut
+        }
+    }
+
 
     @RequiresApi(Build.VERSION_CODES.O)
     fun resetPasswordWithCode(username: String, email: String, newPassword: String, inputCode: String) {
@@ -119,11 +149,6 @@ class PersonalViewModel(application: Application) : AndroidViewModel(application
                 LoginState.Failure("密码重置失败")
             }
         }
-    }
-
-    fun logout() {
-        _loginState.value = LoginState.LoggedOut
-        _loggedInUser.value = null
     }
 }
 

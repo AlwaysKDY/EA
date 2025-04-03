@@ -13,7 +13,7 @@ import javax.mail.internet.MimeMessage
 
 object EmailSender {
     private const val senderEmail = "2711009113@qq.com"
-    private const val authCode = "whmobnweqfljdcfc" // QQ邮箱开启SMTP后获取
+    private const val authCode = "whmobnweqfljdcfc"
 
     suspend fun sendCode(receiver: String, code: String): Boolean = withContext(Dispatchers.IO) {
         return@withContext try {

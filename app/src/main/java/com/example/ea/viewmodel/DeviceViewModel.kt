@@ -5,8 +5,8 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.ea.bluetooth.BluetoothManager
 import com.example.ea.bluetooth.CommandBuilder
+import com.example.ea.datastore.AppPreferences
 import com.example.ea.model.DataPointEntity
 import com.example.ea.model.RecordEntity
 import com.example.ea.repository.DeviceRepository
@@ -18,6 +18,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.random.Random
 
+@RequiresApi(Build.VERSION_CODES.S)
 class DeviceViewModel(application: Application) : AndroidViewModel(application) {
 
     private val deviceRepository = DeviceRepository(application)
@@ -44,6 +45,18 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
     private var activeRecordId: Long = -1L
     private var listeningJob: Job? = null
 
+    private lateinit var prefs: AppPreferences
+
+    init {
+        viewModelScope.launch {
+            prefs = AppPreferences(getApplication())
+            prefs.lastDevice.collect { last ->
+                if (!last.isNullOrBlank() && !_isConnected.value) {
+                    connectToDevice(last, application)
+                }
+            }
+        }
+    }
     @RequiresApi(Build.VERSION_CODES.S)
     fun scanDevices(context: android.content.Context) {
         viewModelScope.launch {
@@ -60,12 +73,17 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
     fun connectToDevice(deviceName: String, context: android.content.Context) {
         viewModelScope.launch {
             _isConnecting.value = true
-            val success = deviceRepository.connectToDevice(deviceName)
+            val success = withContext(Dispatchers.IO) {
+                deviceRepository.connectToDevice(deviceName)
+            }
             _isConnecting.value = false
 
             if (success) {
                 _isConnected.value = true
                 _currentDevice.value = deviceName
+                viewModelScope.launch {
+                    prefs.setLastDevice(deviceName)
+                }
                 android.widget.Toast.makeText(context, "连接成功：$deviceName", android.widget.Toast.LENGTH_SHORT).show()
             } else {
                 _isConnected.value = false
@@ -151,6 +169,9 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
         _isConnected.value = false
         _currentDevice.value = null
         _isConnecting.value = false
+        viewModelScope.launch {
+            prefs.setLastDevice("")
+        }
     }
 
     private fun startListeningForData(recordId: Long) {

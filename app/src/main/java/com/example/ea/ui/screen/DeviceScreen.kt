@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ea.bluetooth.BluetoothPermissionBox
+import com.example.ea.ui.components.ConnectingDialog
 import com.example.ea.viewmodel.DeviceViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -75,6 +76,11 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
         val intervalOptions =
             listOf("1 分钟", "5 分钟", "10 分钟", "15 分钟", "30 分钟", "45 分钟", "60 分钟")
         val continuousOptions = listOf("15 分钟", "30 分钟", "60 分钟")
+
+        val showConnectingDialog = isConnecting && selectedDevice != null
+        if (showConnectingDialog) {
+            ConnectingDialog(selectedDevice!!)
+        }
 
         Column(
             modifier = Modifier
@@ -157,6 +163,16 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
             }
 
             Spacer(modifier = Modifier.height(20.dp))
+
+            if (isConnected && currentDevice != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "🔗 当前连接设备：$currentDevice",
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+
             Divider()
             Spacer(modifier = Modifier.height(12.dp))
 
