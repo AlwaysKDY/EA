@@ -1,0 +1,80 @@
+package com.example.ea.ui.chart.components
+
+import android.graphics.Color
+import android.view.ViewGroup
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.example.ea.model.DataPointEntity
+import com.github.mikephil.charting.charts.ScatterChart
+import com.github.mikephil.charting.components.Description
+import com.github.mikephil.charting.components.XAxis
+import com.github.mikephil.charting.data.*
+
+@Composable
+fun PhAnomalyChart(data: List<DataPointEntity>) {
+    if (data.isEmpty()) return
+
+    val normalRange = 7.35f .. 7.45f // ✅ 医学常规范围，或自定义成 6.5f..8f
+    val normalPoints = mutableListOf<Entry>()
+    val abnormalPoints = mutableListOf<Entry>()
+
+    data.forEachIndexed { i, p ->
+        val v = p.ph
+        if (v.isFinite()) { // ✅ 防止非法值崩溃
+            val entry = Entry(i.toFloat(), v)
+            if (v in normalRange) normalPoints.add(entry)
+            else abnormalPoints.add(entry)
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(androidx.compose.ui.graphics.Color(0xFFE3F2FD))
+            .padding(8.dp)
+    ) {
+        AndroidView(factory = { context ->
+            ScatterChart(context).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    400
+                )
+
+                description = Description().apply { text = "" }
+
+                xAxis.apply {
+                    position = XAxis.XAxisPosition.BOTTOM
+                    granularity = 1f
+                    setDrawGridLines(false)
+                }
+
+                axisLeft.axisMinimum = 6f // ✅ pH 合理显示范围
+                axisLeft.axisMaximum = 8f
+                axisRight.isEnabled = false
+
+                val normalSet = ScatterDataSet(normalPoints, "正常").apply {
+                    color = Color.LTGRAY
+                    setScatterShape(ScatterChart.ScatterShape.CIRCLE)
+                    scatterShapeSize = 6f
+                    valueTextSize = 0f
+                }
+
+                val abnormalSet = ScatterDataSet(abnormalPoints, "异常").apply {
+                    color = Color.RED
+                    setScatterShape(ScatterChart.ScatterShape.CROSS)
+                    scatterShapeSize = 10f
+                    valueTextSize = 0f
+                }
+
+                this.data = ScatterData(listOf(normalSet, abnormalSet))
+                legend.isEnabled = true
+                invalidate()
+            }
+        })
+    }
+}

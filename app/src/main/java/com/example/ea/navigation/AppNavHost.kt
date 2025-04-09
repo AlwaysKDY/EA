@@ -9,6 +9,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.NavType
+import com.example.ea.ui.chart.ChartScreen
 import com.example.ea.ui.screen.*
 
 @RequiresApi(Build.VERSION_CODES.S)
