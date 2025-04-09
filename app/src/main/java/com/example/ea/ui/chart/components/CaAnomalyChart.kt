@@ -59,8 +59,8 @@ fun CaAnomalyChart(data: List<DataPointEntity>) {
                     setDrawGridLines(false)
                 }
 
-                axisLeft.axisMinimum = 0f
-                axisLeft.axisMaximum = 3f // ✅ Ca 合理最大值
+                axisLeft.axisMinimum = 1.5f
+                axisLeft.axisMaximum = 4.5f // ✅ Ca 合理最大值
                 axisRight.isEnabled = false
 
                 val normalSet = ScatterDataSet(normalPoints, "正常").apply {

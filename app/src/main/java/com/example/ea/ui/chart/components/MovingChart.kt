@@ -3,9 +3,11 @@ package com.example.ea.ui.chart.components
 import android.graphics.Color
 import android.view.ViewGroup
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,7 +17,9 @@ import com.example.ea.model.DataPointEntity
 import com.github.mikephil.charting.charts.LineChart
 import com.github.mikephil.charting.components.Description
 import com.github.mikephil.charting.components.XAxis
-import com.github.mikephil.charting.data.*
+import com.github.mikephil.charting.data.Entry
+import com.github.mikephil.charting.data.LineData
+import com.github.mikephil.charting.data.LineDataSet
 
 @Composable
 fun MovingChart(
@@ -25,16 +29,12 @@ fun MovingChart(
     if (data.size < windowSize) return
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        MovingAvgSubChart("Na", data, { it.na }, 160f, windowSize)
-        MovingAvgSubChart("K", data, { it.k }, 6f, windowSize)
-        MovingAvgSubChart("Ca", data, { it.ca }, 3f, windowSize)
-        MovingAvgSubChart("pH", data, { it.ph }, 8f, windowSize)
+        MovingAvgSubChart("Na", data, { it.na }, 100f, 160f, windowSize)
+        MovingAvgSubChart("K", data, { it.k }, 3f, 8f, windowSize)
+        MovingAvgSubChart("Ca", data, { it.ca }, 1f, 5f, windowSize)
+        MovingAvgSubChart("pH", data, { it.ph }, 6f, 8f, windowSize)
     }
 }
 
@@ -43,6 +43,7 @@ fun MovingAvgSubChart(
     label: String,
     data: List<DataPointEntity>,
     selector: (DataPointEntity) -> Float,
+    yMin: Float,
     yMax: Float,
     windowSize: Int
 ) {
@@ -85,7 +86,7 @@ fun MovingAvgSubChart(
                         setDrawGridLines(false)
                     }
 
-                    axisLeft.axisMinimum = 0f
+                    axisLeft.axisMinimum = yMin
                     axisLeft.axisMaximum = yMax
                     axisRight.isEnabled = false
 

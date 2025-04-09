@@ -3,15 +3,18 @@ package com.example.ea.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.ea.database.AppDatabase
 import com.example.ea.model.DataPointEntity
 import com.example.ea.model.RecordEntity
 import com.example.ea.repository.RecordRepository
+import com.example.ea.util.insertMockContinuousRecord
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 class RecordViewModel(application: Application) : AndroidViewModel(application) {
 
+    private val db = AppDatabase.getInstance(application)
     private val repository = RecordRepository(application)
 
     private val _recordList = MutableStateFlow<List<RecordEntity>>(emptyList())
@@ -22,6 +25,19 @@ class RecordViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _diagnosis = MutableStateFlow<String?>(null)
     val diagnosis: StateFlow<String?> = _diagnosis
+
+    fun insertMockData() {
+        viewModelScope.launch {
+            insertMockContinuousRecord(
+                recordDao = db.recordDao(),
+                dataPointDao = db.dataPointDao(),
+                userId = 1,
+                deviceName = "BLE-TEST",
+                durationSeconds = 3600,   // 1小时
+                samplingIntervalSeconds = 60
+            )
+        }
+    }
 
     fun loadRecords() {
         viewModelScope.launch {

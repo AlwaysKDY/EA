@@ -3,15 +3,19 @@ package com.example.ea.ui.chart.components
 import android.graphics.Color
 import android.view.ViewGroup
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.github.mikephil.charting.charts.LineChart
-import com.github.mikephil.charting.components.Description
 import com.github.mikephil.charting.components.XAxis
-import com.github.mikephil.charting.data.*
+import com.github.mikephil.charting.data.Entry
+import com.github.mikephil.charting.data.LineData
+import com.github.mikephil.charting.data.LineDataSet
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter
 
 @Composable
@@ -22,7 +26,7 @@ fun LineChartView(
     lineColor: Int = Color.BLUE,
     yAxisLabel: String = "mmol/L",
     yMin: Float = 0f,
-    dynamicYMax: Float? = null, // ✅ 新增：动态 y 上限
+    dynamicYMax: Float? = null,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -57,7 +61,7 @@ fun LineChartView(
 
                     axisLeft.apply {
                         axisMinimum = yMin
-                        dynamicYMax?.let { axisMaximum = it } // ✅ 仅设置有值时才赋值
+                        dynamicYMax?.let { axisMaximum = it }
                         setDrawGridLines(true)
                     }
 

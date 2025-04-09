@@ -1,21 +1,32 @@
 package com.example.ea.ui.chart.components
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.example.ea.model.DataPointEntity
-import com.example.ea.ui.components.LineChartView
 import com.github.mikephil.charting.data.Entry
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun SingleMetricLineChart(data: List<DataPointEntity>) {
     val metrics = listOf("Na", "K", "Ca", "pH")
-    var selectedMetric by remember { mutableStateOf("Na") }
+    var selectedIndex by remember { mutableStateOf(0) }
+    val selectedMetric = metrics[selectedIndex]
 
     val valueSelector = when (selectedMetric) {
         "Na" -> { p: DataPointEntity -> p.na }
@@ -37,22 +48,25 @@ fun SingleMetricLineChart(data: List<DataPointEntity>) {
         "K" -> 6f
         "Ca" -> 3f
         "pH" -> 8f
-        else -> 100f
+        else -> 10f
     }
 
     Column {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(bottom = 12.dp)
+        TabRow(
+            selectedTabIndex = selectedIndex,
+            modifier = Modifier.fillMaxWidth(),
+            contentColor = MaterialTheme.colorScheme.primary
         ) {
-            metrics.forEach { label ->
-                FilterChip(
-                    selected = selectedMetric == label,
-                    onClick = { selectedMetric = label },
-                    label = { Text(label) }
+            metrics.forEachIndexed { index, label ->
+                Tab(
+                    selected = selectedIndex == index,
+                    onClick = { selectedIndex = index },
+                    text = { Text(label) }
                 )
             }
         }
+
+        Spacer(modifier = Modifier.height(12.dp))
 
         LineChartView(
             title = "$selectedMetric 浓度",

@@ -50,6 +50,10 @@ fun RecordScreen(
                 )
             }
         }
+
+        Button(onClick = { viewModel.insertMockData() }) {
+            Text("🧪 插入模拟数据")
+        }
     }
 }
 

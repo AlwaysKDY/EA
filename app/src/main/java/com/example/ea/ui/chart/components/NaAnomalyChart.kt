@@ -59,7 +59,7 @@ fun NaAnomalyChart(data: List<DataPointEntity>) {
                     setDrawGridLines(false)
                 }
 
-                axisLeft.axisMinimum = 0f
+                axisLeft.axisMinimum = 120f
                 axisLeft.axisMaximum = 160f
                 axisRight.isEnabled = false
 

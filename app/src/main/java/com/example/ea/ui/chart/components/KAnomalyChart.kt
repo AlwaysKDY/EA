@@ -3,17 +3,20 @@ package com.example.ea.ui.chart.components
 import android.graphics.Color
 import android.view.ViewGroup
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.ea.model.DataPointEntity
 import com.github.mikephil.charting.charts.ScatterChart
 import com.github.mikephil.charting.components.Description
 import com.github.mikephil.charting.components.XAxis
-import com.github.mikephil.charting.data.*
+import com.github.mikephil.charting.data.Entry
+import com.github.mikephil.charting.data.ScatterData
+import com.github.mikephil.charting.data.ScatterDataSet
 
 @Composable
 fun KAnomalyChart(data: List<DataPointEntity>) {
@@ -56,8 +59,8 @@ fun KAnomalyChart(data: List<DataPointEntity>) {
                     setDrawGridLines(false)
                 }
 
-                axisLeft.axisMinimum = 0f
-                axisLeft.axisMaximum = 6f  // ✅ 正确的 K 上限
+                axisLeft.axisMinimum = 4f
+                axisLeft.axisMaximum = 8f
                 axisRight.isEnabled = false
 
                 val normalSet = ScatterDataSet(normalPoints, "正常").apply {

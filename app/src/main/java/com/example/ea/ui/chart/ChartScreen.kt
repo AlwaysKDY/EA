@@ -1,7 +1,9 @@
 package com.example.ea.ui.chart
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -9,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.MedicalInformation
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -30,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.ea.ui.chart.components.AnomalyScatterChart
 import com.example.ea.ui.chart.components.BoxPlotChart
 import com.example.ea.ui.chart.components.MovingAverageLineChart
 import com.example.ea.ui.chart.components.RadarChart
@@ -37,6 +41,9 @@ import com.example.ea.ui.chart.components.ScatterChart
 import com.example.ea.ui.chart.components.SingleMetricLineChart
 import com.example.ea.ui.chart.components.StackedBarChart
 import com.example.ea.viewmodel.RecordViewModel
+import com.example.ea.ui.chart.components.DataPointTable
+import com.example.ea.ui.chart.components.MovingChart
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,9 +83,11 @@ fun ChartScreen(
     ) { paddingValues ->
         Column(
             modifier = Modifier
+                .fillMaxSize() // ✅ 确保高度限制
                 .padding(paddingValues)
                 .padding(12.dp)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             if (!diagnosis.isNullOrEmpty()) {
                 Text("📋 诊断结果：$diagnosis", color = MaterialTheme.colorScheme.primary)
@@ -104,10 +113,13 @@ fun ChartScreen(
                 0 -> SingleMetricLineChart(dataPoints)
                 1 -> StackedBarChart(dataPoints)
                 2 -> RadarChart(dataPoints.lastOrNull())
-                3 -> ScatterChart(dataPoints)
-                4 -> MovingAverageLineChart(dataPoints, windowSize = 5)
+                3 -> AnomalyScatterChart(dataPoints)
+                4 -> MovingChart(dataPoints, windowSize = 5)
                 5 -> BoxPlotChart(dataPoints)
             }
+
+            DataPointTable(dataPoints)
+
         }
     }
 }
