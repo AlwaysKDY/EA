@@ -1,7 +1,7 @@
 package com.example.ea.model
 
-import androidx.room.Embedded
 import androidx.room.ColumnInfo
+import androidx.room.Embedded
 
 data class RecordWithUserAndPet(
     @Embedded val record: RecordEntity,

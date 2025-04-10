@@ -11,9 +11,9 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.util.UUID
-import kotlinx.coroutines.withTimeoutOrNull
 
 class BluetoothManager(private val context: Context) {
 

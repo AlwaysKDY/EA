@@ -11,9 +11,14 @@ import com.example.ea.model.DataPointEntity
 import com.example.ea.model.RecordEntity
 import com.example.ea.repository.DeviceRepository
 import com.example.ea.repository.RecordRepository
-import kotlinx.coroutines.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.random.Random
