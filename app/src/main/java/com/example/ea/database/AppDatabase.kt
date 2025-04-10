@@ -17,7 +17,7 @@ import java.util.Date
     version = 4,
     exportSchema = false
 )
-@TypeConverters(Converters::class) // 如果你有 Date、List 类型字段
+
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun userDao(): UserDao
@@ -44,10 +44,3 @@ abstract class AppDatabase : RoomDatabase() {
     }
 }
 
-class Converters {
-    @TypeConverter
-    fun fromTimestamp(value: Long?): Date? = value?.let { Date(it) }
-
-    @TypeConverter
-    fun dateToTimestamp(date: Date?): Long? = date?.time
-}

@@ -11,7 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.MedicalInformation
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -36,15 +35,13 @@ import androidx.navigation.NavController
 import com.example.ea.ui.chart.components.AnomalyScatterChart
 import com.example.ea.ui.chart.components.BoxPlotChart
 import com.example.ea.ui.chart.components.ConsultCommentSection
-import com.example.ea.ui.chart.components.MovingAverageLineChart
-import com.example.ea.ui.chart.components.RadarChart
-import com.example.ea.ui.chart.components.ScatterChart
-import com.example.ea.ui.chart.components.SingleMetricLineChart
-import com.example.ea.ui.chart.components.StackedBarChart
-import com.example.ea.viewmodel.RecordViewModel
 import com.example.ea.ui.chart.components.DataPointTable
 import com.example.ea.ui.chart.components.MovingChart
+import com.example.ea.ui.chart.components.RadarChart
+import com.example.ea.ui.chart.components.SingleMetricLineChart
+import com.example.ea.ui.chart.components.StackedBarChart
 import com.example.ea.viewmodel.PersonalViewModel
+import com.example.ea.viewmodel.RecordViewModel
 
 
 @OptIn(ExperimentalMaterial3Api::class)

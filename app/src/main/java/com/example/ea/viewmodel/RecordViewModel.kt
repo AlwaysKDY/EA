@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.ea.database.AppDatabase
 import com.example.ea.model.ConsultComment
 import com.example.ea.model.DataPointEntity
-import com.example.ea.model.RecordEntity
 import com.example.ea.model.RecordWithUserAndPet
 import com.example.ea.repository.RecordRepository
 import com.example.ea.util.insertMockContinuousRecord
@@ -77,20 +76,6 @@ class RecordViewModel(application: Application) : AndroidViewModel(application) 
     fun loadPointsForRecord(recordId: Long) {
         viewModelScope.launch {
             _currentPoints.value = repository.getDataPoints(recordId)
-        }
-    }
-
-    fun saveRecord(record: RecordEntity, points: List<DataPointEntity>) {
-        viewModelScope.launch {
-            repository.insertRecordWithPoints(record, points)
-            loadRecords()
-        }
-    }
-
-    fun deleteRecord(recordId: Long) {
-        viewModelScope.launch {
-            repository.deleteRecordAndPoints(recordId)
-            loadRecords()
         }
     }
 

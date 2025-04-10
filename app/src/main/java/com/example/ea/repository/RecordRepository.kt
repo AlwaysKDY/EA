@@ -19,14 +19,6 @@ class RecordRepository(context: Context) {
         dataPointDao.insertAll(linkedPoints)
     }
 
-    suspend fun getAllRecords(): List<RecordEntity> {
-        return recordDao.getAll()
-    }
-
-    suspend fun getRecordById(recordId: Long): RecordEntity? {
-        return recordDao.getById(recordId)
-    }
-
     suspend fun getDataPoints(recordId: Long): List<DataPointEntity> {
         return dataPointDao.getByRecordId(recordId)
     }
