@@ -12,20 +12,8 @@ class RecordRepository(context: Context) {
     private val recordDao = db.recordDao()
     private val dataPointDao = db.dataPointDao()
 
-    // ✅ 原有方法保留
-    suspend fun insertRecordWithPoints(record: RecordEntity, points: List<DataPointEntity>) {
-        val recordId = recordDao.insert(record)
-        val linkedPoints = points.map { it.copy(recordId = recordId) }
-        dataPointDao.insertAll(linkedPoints)
-    }
-
     suspend fun getDataPoints(recordId: Long): List<DataPointEntity> {
         return dataPointDao.getByRecordId(recordId)
-    }
-
-    suspend fun deleteRecordAndPoints(recordId: Long) {
-        dataPointDao.deleteByRecordId(recordId)
-        recordDao.deleteById(recordId)
     }
 
     suspend fun insertOnlyRecord(record: RecordEntity): Long {

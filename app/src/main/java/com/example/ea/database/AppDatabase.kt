@@ -1,10 +1,19 @@
 package com.example.ea.database
 
 import android.content.Context
-import androidx.room.*
-import com.example.ea.database.dao.*
-import com.example.ea.model.*
-import java.util.Date
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import com.example.ea.database.dao.ConsultCommentDao
+import com.example.ea.database.dao.DataPointDao
+import com.example.ea.database.dao.PetDao
+import com.example.ea.database.dao.RecordDao
+import com.example.ea.database.dao.UserDao
+import com.example.ea.model.ConsultComment
+import com.example.ea.model.DataPointEntity
+import com.example.ea.model.Pet
+import com.example.ea.model.RecordEntity
+import com.example.ea.model.User
 
 @Database(
     entities = [
