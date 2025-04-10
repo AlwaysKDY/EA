@@ -10,8 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.example.ea.model.RecordEntity
+import com.example.ea.model.RecordWithUserAndPet
 import com.example.ea.navigation.Destinations
+import com.example.ea.viewmodel.PersonalViewModel
 import com.example.ea.viewmodel.RecordViewModel
 import java.text.SimpleDateFormat
 import java.util.*
@@ -23,9 +24,16 @@ fun RecordScreen(
 ) {
     val recordList by viewModel.recordList.collectAsState()
     val diagnosis by viewModel.diagnosis.collectAsState()
+    val isDoctor = viewModel.currentUserRole == "doctor"
+    val personalVM: PersonalViewModel = viewModel()
+    val currentUser by personalVM.currentUser.collectAsState()
 
-    LaunchedEffect(Unit) {
-        viewModel.loadRecords()
+    LaunchedEffect(currentUser) {
+        if (currentUser != null) {
+            viewModel.currentUserId = currentUser!!.id
+            viewModel.currentUserRole = currentUser!!.role
+            viewModel.loadRecords()
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
@@ -33,83 +41,75 @@ fun RecordScreen(
         Spacer(modifier = Modifier.height(12.dp))
 
         if (!diagnosis.isNullOrEmpty()) {
-            Text(
-                text = "📋 诊断结果：$diagnosis",
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.bodyLarge
-            )
+            Text("📋 诊断结果：$diagnosis", color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(12.dp))
         }
 
         LazyColumn {
-            items(recordList) { record ->
+            items(recordList) { item ->
                 RecordItem(
-                    record = record,
-                    onClick = { navController.navigate(Destinations.chart(record.id)) },
-                    onDelete = { viewModel.deleteRecord(record.id) }
+                    item = item,
+                    isDoctor = isDoctor,
+                    onClick = { navController.navigate(Destinations.chart(item.record.id)) },
+                    onToggleConsult = { newState ->
+                        viewModel.toggleConsultStatus(item.record.id, newState)
+                    }
                 )
             }
         }
 
-        Button(onClick = { viewModel.insertMockData() }) {
+        Button(
+            onClick = { viewModel.insertMockData() }
+        ) {
             Text("🧪 插入模拟数据")
         }
+
     }
 }
 
+
 @Composable
 fun RecordItem(
-    record: RecordEntity,
+    item: RecordWithUserAndPet,
+    isDoctor: Boolean,
     onClick: () -> Unit,
-    onDelete: () -> Unit
+    onToggleConsult: (Boolean) -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        elevation = CardDefaults.cardElevation()
-    ) {
+    val record = item.record
+    var isConsulted by remember { mutableStateOf(record.isConsulted) }
+
+    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text("设备：${record.deviceName}", style = MaterialTheme.typography.bodyLarge)
-            Text("模式：${record.mode}，时长：${record.duration}s", style = MaterialTheme.typography.bodyMedium)
-            if (record.interval != null) {
-                Text("定时间隔：${record.interval}s", style = MaterialTheme.typography.bodySmall)
+            if (!item.petName.isNullOrEmpty()) {
+                Text("🐾 宠物：${item.petName}", style = MaterialTheme.typography.bodyMedium)
             }
-            Text("时间：${formatTimestamp(record.timestamp)}", style = MaterialTheme.typography.labelSmall)
+            if (isDoctor && !item.userName.isNullOrEmpty()) {
+                Text("👤 用户：${item.userName}", style = MaterialTheme.typography.bodySmall)
+            }
+            Text("模式：${record.mode}，时长：${record.duration}s")
+            Text("时间：${formatTimestamp(record.timestamp)}")
+            if (record.interval != null) {
+                Text("定时间隔：${record.interval}s")
+            }
+
             Spacer(modifier = Modifier.height(8.dp))
 
             Row(horizontalArrangement = Arrangement.SpaceBetween) {
                 Button(onClick = onClick, modifier = Modifier.weight(1f)) {
                     Text("查看详情")
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                var showDeleteDialog by remember { mutableStateOf(false) }
 
-                TextButton(
-                    onClick = { showDeleteDialog = true },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("❌删除记录")
-                }
-                if (showDeleteDialog) {
-                    AlertDialog(
-                        onDismissRequest = { showDeleteDialog = false },
-                        title = { Text("确认删除") },
-                        text = { Text("确定要删除这条记录吗？此操作将彻底删除相关检测数据。") },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                showDeleteDialog = false
-                                onDelete()
-                            }) {
-                                Text("确认")
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showDeleteDialog = false }) {
-                                Text("取消")
-                            }
-                        }
-                    )
+                Spacer(modifier = Modifier.width(8.dp))
+
+                if (!isDoctor) {
+                    Row(modifier = Modifier.weight(1f)) {
+                        Checkbox(checked = isConsulted, onCheckedChange = {
+                            isConsulted = it
+                            onToggleConsult(it)
+                        })
+                        Text("医生问诊")
+                    }
                 }
             }
         }

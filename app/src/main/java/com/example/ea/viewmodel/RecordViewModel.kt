@@ -4,8 +4,10 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ea.database.AppDatabase
+import com.example.ea.model.ConsultComment
 import com.example.ea.model.DataPointEntity
 import com.example.ea.model.RecordEntity
+import com.example.ea.model.RecordWithUserAndPet
 import com.example.ea.repository.RecordRepository
 import com.example.ea.util.insertMockContinuousRecord
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,8 +19,8 @@ class RecordViewModel(application: Application) : AndroidViewModel(application) 
     private val db = AppDatabase.getInstance(application)
     private val repository = RecordRepository(application)
 
-    private val _recordList = MutableStateFlow<List<RecordEntity>>(emptyList())
-    val recordList: StateFlow<List<RecordEntity>> = _recordList
+    private val _recordList = MutableStateFlow<List<RecordWithUserAndPet>>(emptyList())
+    val recordList: StateFlow<List<RecordWithUserAndPet>> = _recordList
 
     private val _currentPoints = MutableStateFlow<List<DataPointEntity>>(emptyList())
     val currentPoints: StateFlow<List<DataPointEntity>> = _currentPoints
@@ -26,22 +28,49 @@ class RecordViewModel(application: Application) : AndroidViewModel(application) 
     private val _diagnosis = MutableStateFlow<String?>(null)
     val diagnosis: StateFlow<String?> = _diagnosis
 
-    fun insertMockData() {
+    var currentUserId: Int = -1
+    var currentUserRole: String = "user" // or "doctor"
+
+    val comments = MutableStateFlow<List<ConsultComment>>(emptyList())
+
+    fun loadConsultComments(recordId: Long) {
         viewModelScope.launch {
-            insertMockContinuousRecord(
-                recordDao = db.recordDao(),
-                dataPointDao = db.dataPointDao(),
-                userId = 1,
-                deviceName = "BLE-TEST",
-                durationSeconds = 3600,   // 1小时
-                samplingIntervalSeconds = 60
+            comments.value = AppDatabase.getInstance(getApplication())
+                .consultCommentDao().getCommentsByRecord(recordId)
+        }
+    }
+
+    fun submitConsultComment(recordId: Long, doctorId: Int, content: String) {
+        viewModelScope.launch {
+            val comment = ConsultComment(
+                recordId = recordId,
+                doctorId = doctorId,
+                content = content
             )
+            AppDatabase.getInstance(getApplication())
+                .consultCommentDao().insertComment(comment)
+            loadConsultComments(recordId) // 刷新
         }
     }
 
     fun loadRecords() {
         viewModelScope.launch {
-            _recordList.value = repository.getAllRecords()
+            val records = when (currentUserRole) {
+                "doctor" -> {
+                    val own = repository.getUserRecordsWithPet(currentUserId)
+                    val consulted = repository.getConsultedRecordsWithUserAndPet()
+                    (own + consulted).distinctBy { it.record.id }
+                }
+                else -> repository.getUserRecordsWithPet(currentUserId)
+            }
+            _recordList.value = records
+        }
+    }
+
+    fun toggleConsultStatus(recordId: Long, newState: Boolean) {
+        viewModelScope.launch {
+            repository.updateConsultStatus(recordId, newState)
+            loadRecords()
         }
     }
 
@@ -78,6 +107,20 @@ class RecordViewModel(application: Application) : AndroidViewModel(application) 
             } else {
                 _diagnosis.value = "⚠️ 无数据可诊断"
             }
+        }
+    }
+
+    fun insertMockData() {
+        viewModelScope.launch {
+            insertMockContinuousRecord(
+                recordDao = db.recordDao(),
+                dataPointDao = db.dataPointDao(),
+                userId = 1,                  // ✅ 默认用户 ID
+                petId = 1,                  // ✅ 默认宠物 ID
+                deviceName = "BLE-TEST",   // ✅ 默认设备名
+                durationSeconds = 3600,     // ✅ 1小时
+                samplingIntervalSeconds = 60
+            )
         }
     }
 }

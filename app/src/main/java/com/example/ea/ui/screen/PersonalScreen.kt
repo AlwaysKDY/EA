@@ -21,6 +21,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ea.viewmodel.LoginState
 import com.example.ea.viewmodel.PersonalViewModel
 import com.example.ea.ui.components.FindPasswordDialog
+import com.example.ea.viewmodel.PetViewModel
 
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
@@ -45,10 +46,27 @@ fun PersonalScreen(viewModel: PersonalViewModel = viewModel()) {
         Spacer(modifier = Modifier.height(16.dp))
 
         if (loggedInUser != null) {
-            Text("✅ 欢迎您，$loggedInUser", style = MaterialTheme.typography.titleMedium)
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(onClick = { viewModel.logout() }, modifier = Modifier.fillMaxWidth()) {
-                Text("注销")
+            val currentUser by viewModel.currentUser.collectAsState()
+
+            currentUser?.let { user ->
+                Column {
+                    Text("✅ 欢迎您，${user.username}", style = MaterialTheme.typography.titleMedium)
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text("👤 角色: ${user.role}", style = MaterialTheme.typography.bodyMedium)
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Button(
+                        onClick = { viewModel.logout() },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("注销")
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    PetScreen(userId = user.id)
+                }
+            } ?: run {
+                CircularProgressIndicator(modifier = Modifier.padding(16.dp))
             }
         }
 
@@ -124,6 +142,25 @@ fun PersonalScreen(viewModel: PersonalViewModel = viewModel()) {
                 if (isRegistering) {
                     Spacer(modifier = Modifier.height(16.dp))
 
+                    var selectedRole by remember { mutableStateOf("user") } // 默认是普通用户
+
+                    Text("注册角色", style = MaterialTheme.typography.labelLarge)
+                    Row {
+                        RadioButton(
+                            selected = selectedRole == "user",
+                            onClick = { selectedRole = "user" }
+                        )
+                        Text("用户", modifier = Modifier.padding(end = 16.dp))
+
+                        RadioButton(
+                            selected = selectedRole == "doctor",
+                            onClick = { selectedRole = "doctor" }
+                        )
+                        Text("医生")
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
                     OutlinedTextField(
                         value = email,
                         onValueChange = {
@@ -164,7 +201,7 @@ fun PersonalScreen(viewModel: PersonalViewModel = viewModel()) {
 
                     Button(
                         onClick = {
-                            viewModel.registerWithCode(username, password, code)
+                            viewModel.registerWithCode(username, password, code, selectedRole)
                             isRegistering = false
                         },
                         modifier = Modifier.fillMaxWidth()

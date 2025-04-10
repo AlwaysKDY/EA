@@ -35,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.ea.ui.chart.components.AnomalyScatterChart
 import com.example.ea.ui.chart.components.BoxPlotChart
+import com.example.ea.ui.chart.components.ConsultCommentSection
 import com.example.ea.ui.chart.components.MovingAverageLineChart
 import com.example.ea.ui.chart.components.RadarChart
 import com.example.ea.ui.chart.components.ScatterChart
@@ -43,6 +44,7 @@ import com.example.ea.ui.chart.components.StackedBarChart
 import com.example.ea.viewmodel.RecordViewModel
 import com.example.ea.ui.chart.components.DataPointTable
 import com.example.ea.ui.chart.components.MovingChart
+import com.example.ea.viewmodel.PersonalViewModel
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,8 +57,15 @@ fun ChartScreen(
     val dataPoints by viewModel.currentPoints.collectAsState()
     val diagnosis by viewModel.diagnosis.collectAsState()
 
+    val currentUserVM: PersonalViewModel = viewModel()
+    val currentUser by currentUserVM.currentUser.collectAsState()
+    val isDoctor = currentUser?.role == "doctor"
+
+    val comments by viewModel.comments.collectAsState()
+
     LaunchedEffect(recordId) {
         viewModel.loadPointsForRecord(recordId)
+        viewModel.loadConsultComments(recordId)
     }
 
     var selectedTab by remember { mutableStateOf(0) }
@@ -117,6 +126,18 @@ fun ChartScreen(
                 4 -> MovingChart(dataPoints, windowSize = 5)
                 5 -> BoxPlotChart(dataPoints)
             }
+
+            ConsultCommentSection(
+                comments = comments,
+                isDoctor = isDoctor,
+                onSubmit = { content ->
+                    viewModel.submitConsultComment(
+                        recordId = recordId,
+                        doctorId = currentUser?.id ?: return@ConsultCommentSection,
+                        content = content
+                    )
+                }
+            )
 
             DataPointTable(dataPoints)
 

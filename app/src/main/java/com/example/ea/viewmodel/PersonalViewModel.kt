@@ -6,6 +6,7 @@ import androidx.annotation.RequiresApi
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ea.datastore.AppPreferences
+import com.example.ea.model.User
 import com.example.ea.repository.UserRepository
 import com.example.ea.repository.UserRepository.LoginResult
 import com.example.ea.util.EmailSender
@@ -27,6 +28,9 @@ class PersonalViewModel(application: Application) : AndroidViewModel(application
     private val _loggedInUser = MutableStateFlow<String?>(null)
     val loggedInUser: StateFlow<String?> = _loggedInUser
 
+    private val _currentUser = MutableStateFlow<User?>(null)
+    val currentUser: StateFlow<User?> = _currentUser
+
     val isSendingCode = MutableStateFlow(false)
     val canResend = MutableStateFlow(true)
 
@@ -39,8 +43,13 @@ class PersonalViewModel(application: Application) : AndroidViewModel(application
                 if (loggedIn) {
                     prefs.lastUsername.collect { name ->
                         name?.let {
-                            _loggedInUser.value = it
-                            _loginState.value = LoginState.Success("自动登录")
+                            val user = repo.findUser(it)
+                            if (user != null) {
+                                _loggedInUser.value = it
+                                _currentUser.value = user
+                                _loginState.value = LoginState.Success("自动登录")
+                                emailInput.value = user.email
+                            }
                         }
                     }
                 }
@@ -85,14 +94,14 @@ class PersonalViewModel(application: Application) : AndroidViewModel(application
     }
 
     @RequiresApi(Build.VERSION_CODES.O)
-    fun registerWithCode(username: String, password: String, inputCode: String) {
+    fun registerWithCode(username: String, password: String, inputCode: String, role: String) {
         viewModelScope.launch {
             if (inputCode != sentCode.value) {
                 _loginState.value = LoginState.Failure("验证码错误")
                 return@launch
             }
 
-            val success = repo.register(username, password, emailInput.value)
+            val success = repo.register(username, password, emailInput.value, role)
             _loginState.value = if (success) {
                 LoginState.Success("注册成功")
             } else {
@@ -106,10 +115,16 @@ class PersonalViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             when (repo.login(username, password)) {
                 is LoginResult.Success -> {
-                    prefs.setLogin(username)
-                    _loginState.value = LoginState.Success("登录成功")
-                    _loggedInUser.value = username
-                    emailInput.value = repo.findUser(username)?.email ?: ""
+                    val user = repo.findUser(username)
+                    if (user != null) {
+                        prefs.setLogin(username)
+                        _loggedInUser.value = username
+                        _currentUser.value = user
+                        _loginState.value = LoginState.Success("登录成功")
+                        emailInput.value = user.email
+                    } else {
+                        _loginState.value = LoginState.Failure("找不到用户信息")
+                    }
                 }
                 is LoginResult.UserNotFound -> _loginState.value = LoginState.Failure("用户不存在")
                 is LoginResult.WrongPassword -> _loginState.value = LoginState.Failure("密码错误")
@@ -121,10 +136,10 @@ class PersonalViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             prefs.clearLogin()
             _loggedInUser.value = null
+            _currentUser.value = null
             _loginState.value = LoginState.LoggedOut
         }
     }
-
 
     @RequiresApi(Build.VERSION_CODES.O)
     fun resetPasswordWithCode(username: String, email: String, newPassword: String, inputCode: String) {

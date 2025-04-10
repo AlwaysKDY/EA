@@ -12,5 +12,9 @@ data class RecordEntity(
     val mode: String,       // "定时"/"连续"
     val duration: Int,      // 检测时长（秒）
     val interval: Int?,     // 定时间隔，仅定时检测使用
-    val diagnosis: String?  // 可空，AI 诊断
+    val diagnosis: String?,  // 可空，AI 诊断
+
+    val petId: Int? = null,
+    val isConsulted: Boolean = false
+
 )

@@ -57,6 +57,7 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
     }
+
     @RequiresApi(Build.VERSION_CODES.S)
     fun scanDevices(context: android.content.Context) {
         viewModelScope.launch {
@@ -81,9 +82,7 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
             if (success) {
                 _isConnected.value = true
                 _currentDevice.value = deviceName
-                viewModelScope.launch {
-                    prefs.setLastDevice(deviceName)
-                }
+                prefs.setLastDevice(deviceName)
                 android.widget.Toast.makeText(context, "连接成功：$deviceName", android.widget.Toast.LENGTH_SHORT).show()
             } else {
                 _isConnected.value = false
@@ -93,9 +92,17 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private suspend fun startNewRecord(userId: Int, deviceName: String, mode: String, duration: Int, interval: Int?): Long {
+    private suspend fun startNewRecord(
+        userId: Int,
+        petId: Int?,
+        deviceName: String,
+        mode: String,
+        duration: Int,
+        interval: Int?
+    ): Long {
         val record = RecordEntity(
             userId = userId,
+            petId = petId,
             deviceName = deviceName,
             timestamp = System.currentTimeMillis(),
             mode = mode,
@@ -109,20 +116,17 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
         return recordId
     }
 
-    fun sendTimedDetection(intervalSeconds: Int, durationSeconds: Int) {
+    fun sendTimedDetection(userId: Int, petId: Int?, intervalSeconds: Int, durationSeconds: Int) {
         viewModelScope.launch {
             val recordId = startNewRecord(
-                userId = 1,
+                userId = userId,
+                petId = petId,
                 deviceName = currentDevice.value ?: "未知设备",
                 mode = "定时",
                 duration = durationSeconds,
                 interval = intervalSeconds
             )
-            val cmd = CommandBuilder.build(
-                opcode = 0x01,
-                param1 = intervalSeconds.toByte(),
-                param2 = durationSeconds.toByte()
-            )
+            val cmd = CommandBuilder.build(0x01, intervalSeconds.toByte(), durationSeconds.toByte())
             if (deviceRepository.sendCommand(cmd)) {
                 _isDetecting.value = true
                 startListeningForData(recordId)
@@ -130,20 +134,17 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun sendContinuousDetection(durationSeconds: Int) {
+    fun sendContinuousDetection(userId: Int, petId: Int?, durationSeconds: Int) {
         viewModelScope.launch {
             val recordId = startNewRecord(
-                userId = 1,
+                userId = userId,
+                petId = petId,
                 deviceName = currentDevice.value ?: "未知设备",
                 mode = "连续",
                 duration = durationSeconds,
                 interval = null
             )
-            val cmd = CommandBuilder.build(
-                opcode = 0x02,
-                param1 = 0x00,
-                param2 = durationSeconds.toByte()
-            )
+            val cmd = CommandBuilder.build(0x02, 0x00, durationSeconds.toByte())
             if (deviceRepository.sendCommand(cmd)) {
                 _isDetecting.value = true
                 startListeningForData(recordId)
@@ -153,11 +154,7 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
 
     fun sendStopCommand() {
         viewModelScope.launch {
-            val cmd = CommandBuilder.build(
-                opcode = 0x03,
-                param1 = 0x00,
-                param2 = 0x00
-            )
+            val cmd = CommandBuilder.build(0x03, 0x00, 0x00)
             deviceRepository.sendCommand(cmd)
             _isDetecting.value = false
             stopListening()
@@ -176,21 +173,12 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun startListeningForData(recordId: Long) {
         listeningJob?.cancel()
-
         listeningJob = viewModelScope.launch(Dispatchers.IO) {
             while (isActive && isDetecting.value) {
-                // 1. 真正的蓝牙数据
-                //val raw = deviceRepository.readResponse()
-
-                // 2. 模拟测试数据（当 raw 为 null 时）
                 val raw = generateFakeData()
-
-                raw.let {
-                    parseRawData(it, recordId)?.let { point ->
-                        recordPoint(point)
-                    }
+                parseRawData(raw, recordId)?.let {
+                    recordPoint(it)
                 }
-
                 delay(1000L)
             }
         }
@@ -198,11 +186,11 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun generateFakeData(): ByteArray {
         val buffer = ByteBuffer.allocate(24).order(ByteOrder.LITTLE_ENDIAN)
-        buffer.putLong(System.currentTimeMillis())         // timestamp
-        buffer.putFloat((130..150).random().toFloat())     // Na
-        buffer.putFloat((3..6).random() + 0.1f)            // K
-        buffer.putFloat((1..3).random() + 0.05f)           // Ca
-        buffer.putFloat(Random.nextDouble(6.8, 7.8).toFloat())   // pH
+        buffer.putLong(System.currentTimeMillis())
+        buffer.putFloat((130..150).random().toFloat())
+        buffer.putFloat((3..6).random() + 0.1f)
+        buffer.putFloat((1..3).random() + 0.05f)
+        buffer.putFloat(Random.nextDouble(6.8, 7.8).toFloat())
         return buffer.array()
     }
 

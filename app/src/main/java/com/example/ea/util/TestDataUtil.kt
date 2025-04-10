@@ -9,13 +9,15 @@ suspend fun insertMockContinuousRecord(
     recordDao: RecordDao,
     dataPointDao: DataPointDao,
     userId: Int = 1,
+    petId: Int? = 1,
     deviceName: String = "模拟设备",
-    durationSeconds: Int = 1800, // 30分钟
-    samplingIntervalSeconds: Int = 60, // 每分钟一次
+    durationSeconds: Int = 1800,
+    samplingIntervalSeconds: Int = 60,
     startTimestamp: Long = System.currentTimeMillis()
 ) {
     val record = RecordEntity(
         userId = userId,
+        petId = petId,
         deviceName = deviceName,
         timestamp = startTimestamp,
         mode = "连续",
@@ -40,4 +42,3 @@ suspend fun insertMockContinuousRecord(
 
     dataPointDao.insertAll(points)
 }
-

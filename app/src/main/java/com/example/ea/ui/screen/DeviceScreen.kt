@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,8 +43,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ea.bluetooth.BluetoothPermissionBox
-import com.example.ea.ui.components.ConnectingDialog
+import com.example.ea.model.Pet
+import com.example.ea.ui.components.PetSelectionDialog
 import com.example.ea.viewmodel.DeviceViewModel
+import com.example.ea.viewmodel.PersonalViewModel
+import com.example.ea.viewmodel.PetViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -56,12 +60,10 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
         val context = LocalContext.current
         val devices by viewModel.deviceList.collectAsState()
         val isConnected by viewModel.isConnected.collectAsState()
-        val currentDevice by viewModel.currentDevice.collectAsState()
         val isConnecting by viewModel.isConnecting.collectAsState()
         val isDetecting by viewModel.isDetecting.collectAsState()
         val activeRecord by viewModel.activeRecord.collectAsState()
 
-        // 各下拉框状态分离控制
         val expandedDeviceList = remember { mutableStateOf(false) }
         val expandedTimedDuration = remember { mutableStateOf(false) }
         val expandedInterval = remember { mutableStateOf(false) }
@@ -72,14 +74,40 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
         var selectedInterval by remember { mutableStateOf("1 分钟") }
         var selectedContinuousDuration by remember { mutableStateOf("15 分钟") }
 
-        val timedOptions = listOf("6 小时", "12 小时", "18 小时", "24 小时")
-        val intervalOptions =
-            listOf("1 分钟", "5 分钟", "10 分钟", "15 分钟", "30 分钟", "45 分钟", "60 分钟")
-        val continuousOptions = listOf("15 分钟", "30 分钟", "60 分钟")
+        val personalVM: PersonalViewModel = viewModel()
+        val currentUser by personalVM.currentUser.collectAsState()
 
-        val showConnectingDialog = isConnecting && selectedDevice != null
-        if (showConnectingDialog) {
-            ConnectingDialog(selectedDevice!!)
+        val petVM: PetViewModel = viewModel()
+        val petList by petVM.pets.collectAsState()
+
+        var selectedPet by remember { mutableStateOf<Pet?>(null) }
+        var showPetDialog by remember { mutableStateOf(false) }
+        var pendingDetectionType by remember { mutableStateOf("none") }
+
+        LaunchedEffect(currentUser) {
+            currentUser?.let {
+                petVM.loadPets(it.id)
+            }
+        }
+
+        if (showPetDialog) {
+            PetSelectionDialog(
+                petList = petList,
+                onDismiss = { showPetDialog = false },
+                onConfirm = {
+                    selectedPet = it
+                    showPetDialog = false
+                    val userId = currentUser?.id ?: return@PetSelectionDialog
+                    if (pendingDetectionType == "timed") {
+                        val interval = selectedInterval.removeSuffix(" 分钟").toInt() * 60
+                        val duration = selectedTimedDuration.removeSuffix(" 小时").toInt() * 3600
+                        viewModel.sendTimedDetection(userId, it.id, interval, duration)
+                    } else if (pendingDetectionType == "continuous") {
+                        val duration = selectedContinuousDuration.removeSuffix(" 分钟").toInt() * 60
+                        viewModel.sendContinuousDetection(userId, it.id, duration)
+                    }
+                }
+            )
         }
 
         Column(
@@ -91,14 +119,12 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
             Text("蓝牙设备连接", style = MaterialTheme.typography.titleLarge)
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 设备选择
+            // 设备选择行
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = { viewModel.scanDevices(context) }) {
                     Text("扫描设备")
                 }
-
                 Spacer(modifier = Modifier.width(12.dp))
-
                 ExposedDropdownMenuBox(
                     expanded = expandedDeviceList.value,
                     onExpandedChange = { expandedDeviceList.value = !expandedDeviceList.value }
@@ -113,7 +139,8 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
                     )
                     ExposedDropdownMenu(
                         expanded = expandedDeviceList.value,
-                        onDismissRequest = { expandedDeviceList.value = false }) {
+                        onDismissRequest = { expandedDeviceList.value = false }
+                    ) {
                         devices.forEach {
                             DropdownMenuItem(text = { Text(it) }, onClick = {
                                 selectedDevice = it
@@ -126,7 +153,6 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // 连接按钮组
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(
                     onClick = {
@@ -137,10 +163,7 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
                     enabled = !isConnected && !isConnecting
                 ) {
                     if (isConnecting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp
-                        )
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("连接中...")
                     } else {
@@ -162,37 +185,20 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            if (isConnected && currentDevice != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "🔗 当前连接设备：$currentDevice",
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-
-            Divider()
             Spacer(modifier = Modifier.height(12.dp))
 
-            Text("检测设置", style = MaterialTheme.typography.titleMedium)
-            Spacer(modifier = Modifier.height(8.dp))
+            Divider()
 
-            // 定时检测组
-            Card(modifier = Modifier.fillMaxWidth()) {
+            // 定时检测
+            Card(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text("🕒 定时检测", style = MaterialTheme.typography.bodyLarge)
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Row(modifier = Modifier.fillMaxWidth()) {
-
-                        // 持续时间下拉框
                         ExposedDropdownMenuBox(
                             expanded = expandedTimedDuration.value,
-                            onExpandedChange = {
-                                expandedTimedDuration.value = !expandedTimedDuration.value
-                            },
+                            onExpandedChange = { expandedTimedDuration.value = !expandedTimedDuration.value },
                             modifier = Modifier.weight(1f)
                         ) {
                             TextField(
@@ -207,7 +213,7 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
                                 expanded = expandedTimedDuration.value,
                                 onDismissRequest = { expandedTimedDuration.value = false }
                             ) {
-                                timedOptions.forEach {
+                                listOf("6 小时", "12 小时", "18 小时", "24 小时").forEach {
                                     DropdownMenuItem(text = { Text(it) }, onClick = {
                                         selectedTimedDuration = it
                                         expandedTimedDuration.value = false
@@ -218,7 +224,6 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
 
                         Spacer(modifier = Modifier.width(8.dp))
 
-                        // 检测间隔下拉框
                         ExposedDropdownMenuBox(
                             expanded = expandedInterval.value,
                             onExpandedChange = { expandedInterval.value = !expandedInterval.value },
@@ -236,7 +241,7 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
                                 expanded = expandedInterval.value,
                                 onDismissRequest = { expandedInterval.value = false }
                             ) {
-                                intervalOptions.forEach {
+                                listOf("1 分钟", "5 分钟", "10 分钟", "15 分钟").forEach {
                                     DropdownMenuItem(text = { Text(it) }, onClick = {
                                         selectedInterval = it
                                         expandedInterval.value = false
@@ -250,13 +255,10 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
 
                     Button(
                         onClick = {
-                            val interval = selectedInterval.removeSuffix(" 分钟").toInt() * 60
-                            val duration =
-                                selectedTimedDuration.removeSuffix(" 小时").toInt() * 3600
-                            viewModel.sendTimedDetection(
-                                intervalSeconds = interval,
-                                durationSeconds = duration
-                            )
+                            val userId = currentUser?.id ?: return@Button
+                            petVM.loadPets(userId)
+                            pendingDetectionType = "timed"
+                            showPetDialog = true
                         },
                         enabled = isConnected && !isDetecting,
                         modifier = Modifier.align(Alignment.End)
@@ -264,16 +266,13 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
                         Text("开始定时检测")
                     }
 
-                    Text(
-                        "⚠ 每轮检测将持续 5~10 秒，自动采集数据",
-                        style = MaterialTheme.typography.labelSmall
-                    )
+                    Text("⚠ 每轮检测约持续 5~10 秒", style = MaterialTheme.typography.labelSmall)
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 连续监测组
+            // 连续检测
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text("📈 连续检测", style = MaterialTheme.typography.bodyLarge)
@@ -281,9 +280,7 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
 
                     ExposedDropdownMenuBox(
                         expanded = expandedContinuousDuration.value,
-                        onExpandedChange = {
-                            expandedContinuousDuration.value = !expandedContinuousDuration.value
-                        }
+                        onExpandedChange = { expandedContinuousDuration.value = !expandedContinuousDuration.value }
                     ) {
                         TextField(
                             value = selectedContinuousDuration,
@@ -295,7 +292,7 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
                         ExposedDropdownMenu(
                             expanded = expandedContinuousDuration.value,
                             onDismissRequest = { expandedContinuousDuration.value = false }) {
-                            continuousOptions.forEach {
+                            listOf("15 分钟", "30 分钟", "60 分钟").forEach {
                                 DropdownMenuItem(text = { Text(it) }, onClick = {
                                     selectedContinuousDuration = it
                                     expandedContinuousDuration.value = false
@@ -308,9 +305,14 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
 
                     Button(
                         onClick = {
-                            val duration =
-                                selectedContinuousDuration.removeSuffix(" 分钟").toInt() * 60
-                            viewModel.sendContinuousDetection(duration)
+                            val userId = currentUser?.id ?: return@Button
+                            petVM.loadPets(userId)
+                            if (petList.isEmpty()) {
+                                Toast.makeText(context, "请先添加宠物", Toast.LENGTH_SHORT).show()
+                                return@Button
+                            }
+                            pendingDetectionType = "continuous"
+                            showPetDialog = true
                         },
                         enabled = isConnected && !isDetecting,
                         modifier = Modifier.align(Alignment.End)
@@ -318,11 +320,11 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
                         Text("开始连续检测")
                     }
 
-                    Text("⚠ 默认每秒自动采集一次数据", style = MaterialTheme.typography.labelSmall)
+                    Text("⚠ 默认每秒采样一次", style = MaterialTheme.typography.labelSmall)
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Button(
                 onClick = { viewModel.sendStopCommand() },
@@ -336,10 +338,8 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
             Divider()
             Spacer(modifier = Modifier.height(12.dp))
 
-            // 状态栏
             if (isDetecting && activeRecord != null) {
-                val formatter =
-                    remember { SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()) }
+                val formatter = remember { SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()) }
                 val startTime = Date(activeRecord!!.timestamp)
                 val endTime = Date(activeRecord!!.timestamp + activeRecord!!.duration * 1000L)
                 val elapsed = System.currentTimeMillis() - activeRecord!!.timestamp
@@ -349,8 +349,7 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
                     Text("⏱️ 开始时间：${formatter.format(startTime)}")
                     Text("⌛ 当前状态：检测中")
                     Text("⏳ 预计结束：${formatter.format(endTime)}")
-                    Text("⚙ 模式：${activeRecord!!.mode}" + (activeRecord!!.interval?.let { "，每 $it 秒" }
-                        ?: ""))
+                    Text("⚙ 模式：${activeRecord!!.mode}" + (activeRecord!!.interval?.let { "，每 $it 秒" } ?: ""))
                     Spacer(modifier = Modifier.height(8.dp))
                     LinearProgressIndicator(progress = progress)
                 }

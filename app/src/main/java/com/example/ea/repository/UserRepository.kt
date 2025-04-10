@@ -11,14 +11,13 @@ class UserRepository(context: Context) {
     private val userDao = AppDatabase.getInstance(context).userDao()
 
     @RequiresApi(Build.VERSION_CODES.O)
-    suspend fun register(username: String, rawPassword: String, email: String): Boolean {
+    suspend fun register(username: String, rawPassword: String, email: String, role: String): Boolean {
         val exist = userDao.getUserByUsername(username)
         if (exist != null) return false
 
         val salt = HashUtils.generateSalt()
         val encrypted = HashUtils.hashPassword(rawPassword, salt)
-
-        val user = User(username = username, password = encrypted, salt = salt, email = email)
+        val user = User(username = username, password = encrypted, salt = salt, email = email, role = role)
         userDao.insert(user)
         return true
     }

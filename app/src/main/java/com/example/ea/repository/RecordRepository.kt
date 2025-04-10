@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.ea.database.AppDatabase
 import com.example.ea.model.DataPointEntity
 import com.example.ea.model.RecordEntity
+import com.example.ea.model.RecordWithUserAndPet
 
 class RecordRepository(context: Context) {
 
@@ -11,6 +12,7 @@ class RecordRepository(context: Context) {
     private val recordDao = db.recordDao()
     private val dataPointDao = db.dataPointDao()
 
+    // ✅ 原有方法保留
     suspend fun insertRecordWithPoints(record: RecordEntity, points: List<DataPointEntity>) {
         val recordId = recordDao.insert(record)
         val linkedPoints = points.map { it.copy(recordId = recordId) }
@@ -30,16 +32,30 @@ class RecordRepository(context: Context) {
     }
 
     suspend fun deleteRecordAndPoints(recordId: Long) {
-        db.dataPointDao().deleteByRecordId(recordId)
-        db.recordDao().deleteById(recordId)
+        dataPointDao.deleteByRecordId(recordId)
+        recordDao.deleteById(recordId)
     }
 
     suspend fun insertOnlyRecord(record: RecordEntity): Long {
-        return db.recordDao().insert(record)
+        return recordDao.insert(record)
     }
 
     suspend fun insertOnlyPoints(points: List<DataPointEntity>) {
-        db.dataPointDao().insertAll(points)
+        dataPointDao.insertAll(points)
     }
 
+    // ✅ 新增：用户视角（显示 pet 名）
+    suspend fun getUserRecordsWithPet(userId: Int): List<RecordWithUserAndPet> {
+        return recordDao.getUserRecordsWithPet(userId)
+    }
+
+    // ✅ 新增：医生视角（查看所有问诊记录）
+    suspend fun getConsultedRecordsWithUserAndPet(): List<RecordWithUserAndPet> {
+        return recordDao.getConsultedRecordsWithUserAndPet()
+    }
+
+    // ✅ 新增：更新问诊状态
+    suspend fun updateConsultStatus(recordId: Long, status: Boolean) {
+        return recordDao.updateConsultStatus(recordId, status)
+    }
 }
