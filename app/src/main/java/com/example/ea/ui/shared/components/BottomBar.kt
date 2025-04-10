@@ -1,17 +1,19 @@
-package com.example.ea.ui.components
+package com.example.ea.ui.shared.components
 
-import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavHostController
-
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.ea.navigation.Destinations
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Bluetooth
 
 data class BottomNavItem(val label: String, val icon: ImageVector, val route: String)
 

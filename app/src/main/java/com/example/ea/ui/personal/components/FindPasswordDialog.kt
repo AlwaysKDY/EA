@@ -1,4 +1,4 @@
-package com.example.ea.ui.components
+package com.example.ea.ui.personal.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions

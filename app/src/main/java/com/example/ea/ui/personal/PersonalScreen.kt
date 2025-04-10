@@ -1,4 +1,4 @@
-package com.example.ea.ui.screen
+package com.example.ea.ui.personal
 
 import android.os.Build
 import androidx.annotation.RequiresApi
@@ -41,7 +41,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.ea.ui.components.FindPasswordDialog
+import com.example.ea.ui.personal.components.FindPasswordDialog
 import com.example.ea.viewmodel.LoginState
 import com.example.ea.viewmodel.PersonalViewModel
 

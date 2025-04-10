@@ -1,4 +1,4 @@
-package com.example.ea.ui.chart.components
+package com.example.ea.ui.chart.components.charts
 
 import android.graphics.Color
 import android.view.ViewGroup
@@ -26,8 +26,7 @@ fun LineChartView(
     lineColor: Int = Color.BLUE,
     yAxisLabel: String = "mmol/L",
     yMin: Float = 0f,
-    dynamicYMax: Float? = null,
-    modifier: Modifier = Modifier
+    dynamicYMax: Float? = null
 ) {
     Box(
         modifier = Modifier

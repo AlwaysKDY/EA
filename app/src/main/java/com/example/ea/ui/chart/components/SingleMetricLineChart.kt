@@ -10,6 +10,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.example.ea.model.DataPointEntity
+import com.example.ea.ui.chart.components.charts.LineChartView
 import com.github.mikephil.charting.data.Entry
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -25,7 +27,7 @@ import java.util.Locale
 @Composable
 fun SingleMetricLineChart(data: List<DataPointEntity>) {
     val metrics = listOf("Na", "K", "Ca", "pH")
-    var selectedIndex by remember { mutableStateOf(0) }
+    var selectedIndex by remember { mutableIntStateOf(0) }
     val selectedMetric = metrics[selectedIndex]
 
     val valueSelector = when (selectedMetric) {

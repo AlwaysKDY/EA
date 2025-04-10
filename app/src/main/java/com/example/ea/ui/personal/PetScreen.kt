@@ -1,4 +1,4 @@
-package com.example.ea.ui.screen
+package com.example.ea.ui.personal
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,7 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ea.model.Pet
-import com.example.ea.ui.components.PetDialog
+import com.example.ea.ui.personal.components.PetDialog
 import com.example.ea.viewmodel.PetViewModel
 
 

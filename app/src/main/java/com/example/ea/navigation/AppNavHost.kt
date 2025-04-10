@@ -5,12 +5,14 @@ import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import androidx.navigation.NavType
 import com.example.ea.ui.chart.ChartScreen
-import com.example.ea.ui.screen.*
+import com.example.ea.ui.device.DeviceScreen
+import com.example.ea.ui.personal.PersonalScreen
+import com.example.ea.ui.record.RecordScreen
 
 @RequiresApi(Build.VERSION_CODES.S)
 @Composable
