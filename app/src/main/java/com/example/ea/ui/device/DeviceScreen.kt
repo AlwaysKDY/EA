@@ -13,9 +13,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Divider
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -27,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ea.bluetooth.BluetoothManager.BluetoothMode
 import com.example.ea.bluetooth.BluetoothPermissionBox
 import com.example.ea.model.Pet
 import com.example.ea.ui.device.components.ConnectingDialog
@@ -40,6 +45,7 @@ import com.example.ea.viewmodel.PetViewModel
 
 @RequiresApi(Build.VERSION_CODES.S)
 @OptIn(ExperimentalMaterial3Api::class)
+@androidx.annotation.RequiresPermission(android.Manifest.permission.BLUETOOTH_CONNECT)
 @Composable
 fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
     BluetoothPermissionBox {
@@ -69,6 +75,10 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
         var selectedPet by remember { mutableStateOf<Pet?>(null) }
         var showPetDialog by remember { mutableStateOf(false) }
         var pendingDetectionType by remember { mutableStateOf("none") }
+
+        val bluetoothModes = listOf("BLE", "SPP")
+        var expanded by remember { mutableStateOf(false) }
+        var selectedMode by remember { mutableStateOf("BLE") }
 
         LaunchedEffect(currentUser) {
             currentUser?.let {
@@ -109,6 +119,40 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
         ) {
             Text("蓝牙设备连接", style = MaterialTheme.typography.titleLarge)
             Spacer(modifier = Modifier.height(12.dp))
+            ExposedDropdownMenuBox(
+                expanded = expanded,
+                onExpandedChange = { expanded = !expanded }
+            ) {
+                TextField(
+                    readOnly = true,
+                    value = selectedMode,
+                    onValueChange = {},
+                    label = { Text("连接方式") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+                    modifier = Modifier.menuAnchor()
+                )
+
+                ExposedDropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false }
+                ) {
+                    bluetoothModes.forEach { mode -> // ✅ 这里定义了 mode
+                        DropdownMenuItem(
+                            text = { Text(mode) },
+                            onClick = {
+                                selectedMode = mode
+                                viewModel.setBluetoothMode(
+                                    if (mode == "BLE") BluetoothMode.BLE
+                                    else BluetoothMode.SPP
+                                )
+                                expanded = false
+                            }
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             DeviceConnectionSection(
                 context = context,
@@ -133,6 +177,10 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
                 onStartDetect = { duration, interval ->
                     val userId = currentUser?.id ?: return@DeviceDetectionCard
                     petVM.loadPets(userId)
+                    if (petList.isEmpty()) {
+                        Toast.makeText(context, "请先添加宠物", Toast.LENGTH_SHORT).show()
+                        return@DeviceDetectionCard
+                    }
                     pendingDetectionType = "timed"
                     showPetDialog = true
                 }

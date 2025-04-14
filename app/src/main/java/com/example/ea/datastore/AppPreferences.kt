@@ -33,7 +33,7 @@ class AppPreferences(private val context: Context) {
         }
     }
 
-    val isLoggedIn: Flow<Boolean> = store.data.map { it[AppKeys.LOGGED_IN] ?: false }
+    val isLoggedIn: Flow<Boolean> = store.data.map { it[AppKeys.LOGGED_IN] == true }
     val lastUsername: Flow<String?> = store.data.map { it[AppKeys.LAST_USERNAME] }
 
     suspend fun setLastDevice(name: String) {

@@ -2,12 +2,15 @@ package com.example.ea.bluetooth
 
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothSocket
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.annotation.RequiresPermission
 import androidx.core.content.ContextCompat
+import com.example.ea.bluetooth.ble.BleManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
@@ -17,19 +20,28 @@ import java.util.UUID
 
 class BluetoothManager(private val context: Context) {
 
+    enum class BluetoothMode {
+        SPP, BLE
+    }
+
     private val bluetoothAdapter: BluetoothAdapter? = BluetoothAdapter.getDefaultAdapter()
 
-    // 当前已连接设备名
-    val connectedDeviceName = MutableStateFlow<String?>(null)
-
-    // UUID：标准串口服务（SPP）协议 UUID
     private val sppUuid: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
+    private val bleServiceUuid: UUID = UUID.fromString("0000ffe0-0000-1000-8000-00805f9b34fb")
+    private val bleCharUuid: UUID = UUID.fromString("0000ffe1-0000-1000-8000-00805f9b34fb")
 
     private var socket: BluetoothSocket? = null
+    private var bleManager: BleManager? = null
 
-    /**
-     * 获取已配对蓝牙设备名称列表
-     */
+    private var currentMode: BluetoothMode = BluetoothMode.BLE
+
+    val connectedDeviceName = MutableStateFlow<String?>(null)
+    private var latestBleResponse: ByteArray? = null
+
+    fun setMode(mode: BluetoothMode) {
+        currentMode = mode
+    }
+
     @RequiresApi(Build.VERSION_CODES.S)
     fun getBondedDevices(): Flow<List<String>> = flow {
         val granted = ContextCompat.checkSelfPermission(
@@ -38,7 +50,7 @@ class BluetoothManager(private val context: Context) {
         ) == PackageManager.PERMISSION_GRANTED
 
         if (!granted) {
-            emit(emptyList()) // 权限未获取，返回空
+            emit(emptyList())
             return@flow
         }
 
@@ -46,9 +58,6 @@ class BluetoothManager(private val context: Context) {
         emit(result)
     }
 
-    /**
-     * 尝试连接指定设备名称（需已配对）
-     */
     @RequiresApi(Build.VERSION_CODES.S)
     suspend fun connectToDevice(deviceName: String): Boolean {
         val granted = ContextCompat.checkSelfPermission(
@@ -61,15 +70,27 @@ class BluetoothManager(private val context: Context) {
         val device = bluetoothAdapter?.bondedDevices?.find { it.name == deviceName }
         if (device == null) return false
 
+        return when (currentMode) {
+            BluetoothMode.SPP -> connectSpp(device)
+            BluetoothMode.BLE -> connectBle(device)
+        }
+    }
+
+    @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
+    private suspend fun connectSpp(device: BluetoothDevice): Boolean {
         return try {
             socket = device.createRfcommSocketToServiceRecord(sppUuid)
-            bluetoothAdapter.cancelDiscovery()
 
-            // ✅ 增加超时处理（5秒）
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT)
+                == PackageManager.PERMISSION_GRANTED
+            ) {
+                bluetoothAdapter?.cancelDiscovery()
+            }
+
             val success = withTimeoutOrNull(5000) {
                 socket?.connect()
                 true
-            } ?: false
+            } == true
 
             if (success) {
                 connectedDeviceName.value = device.name
@@ -82,9 +103,44 @@ class BluetoothManager(private val context: Context) {
         }
     }
 
+    @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
+    private suspend fun connectBle(device: BluetoothDevice): Boolean {
+        return try {
+            bleManager = BleManager(context, bleServiceUuid, bleCharUuid)
+            var connected = false
+
+            bleManager?.connect(device, onConnected = {
+                bleManager?.setNotification(true)
+                bleManager?.setDataListener {
+                    latestBleResponse = it
+                }
+                connectedDeviceName.value = device.name
+                connected = true
+            }, onFailed = {
+                connected = false
+            })
+
+            // 简单延迟后检查（也可改为 callback 触发式通知）
+            withTimeoutOrNull(5000) {
+                while (!connected) {
+                    Thread.sleep(100)
+                }
+            }
+
+            connected
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
+    @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
     fun sendCommand(bytes: ByteArray): Boolean {
         return try {
-            socket?.outputStream?.write(bytes)
+            when (currentMode) {
+                BluetoothMode.SPP -> socket?.outputStream?.write(bytes)
+                BluetoothMode.BLE -> bleManager?.send(bytes)
+            }
             true
         } catch (e: IOException) {
             e.printStackTrace()
@@ -94,31 +150,37 @@ class BluetoothManager(private val context: Context) {
 
     fun readResponse(): ByteArray? {
         return try {
-            val buffer = ByteArray(1024)
-            val length = socket?.inputStream?.read(buffer) ?: -1
-            if (length > 0) buffer.copyOf(length) else null
+            when (currentMode) {
+                BluetoothMode.SPP -> {
+                    val buffer = ByteArray(1024)
+                    val length = socket?.inputStream?.read(buffer) ?: -1
+                    if (length > 0) buffer.copyOf(length) else null
+                }
+                BluetoothMode.BLE -> latestBleResponse
+            }
         } catch (e: IOException) {
             e.printStackTrace()
             null
         }
     }
 
-    /**
-     * 主动断开连接
-     */
+    @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
     fun disconnect() {
         try {
-            socket?.close()
+            when (currentMode) {
+                BluetoothMode.SPP -> socket?.close()
+                BluetoothMode.BLE -> bleManager?.disconnect()
+            }
             connectedDeviceName.value = null
         } catch (e: IOException) {
             e.printStackTrace()
         }
     }
 
-    /**
-     * 判断当前是否已连接
-     */
     fun isConnected(): Boolean {
-        return socket?.isConnected == true
+        return when (currentMode) {
+            BluetoothMode.SPP -> socket?.isConnected == true
+            BluetoothMode.BLE -> connectedDeviceName.value != null
+        }
     }
 }

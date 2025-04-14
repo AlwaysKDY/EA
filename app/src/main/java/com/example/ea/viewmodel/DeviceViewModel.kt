@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.ea.bluetooth.BluetoothManager
 import com.example.ea.bluetooth.CommandBuilder
 import com.example.ea.datastore.AppPreferences
 import com.example.ea.model.DataPointEntity
@@ -61,6 +62,12 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
                 }
             }
         }
+    }
+
+    private val bluetoothManager = BluetoothManager(application.applicationContext)
+
+    fun setBluetoothMode(mode: BluetoothManager.BluetoothMode) {
+        bluetoothManager.setMode(mode)
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
@@ -121,8 +128,9 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
         return recordId
     }
 
+    @androidx.annotation.RequiresPermission(android.Manifest.permission.BLUETOOTH_CONNECT)
     fun sendTimedDetection(userId: Int, petId: Int?, intervalSeconds: Int, durationSeconds: Int) {
-        viewModelScope.launch {
+        viewModelScope.launch  {
             val recordId = startNewRecord(
                 userId = userId,
                 petId = petId,
@@ -139,6 +147,7 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    @androidx.annotation.RequiresPermission(android.Manifest.permission.BLUETOOTH_CONNECT)
     fun sendContinuousDetection(userId: Int, petId: Int?, durationSeconds: Int) {
         viewModelScope.launch {
             val recordId = startNewRecord(
@@ -157,6 +166,7 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    @androidx.annotation.RequiresPermission(android.Manifest.permission.BLUETOOTH_CONNECT)
     fun sendStopCommand() {
         viewModelScope.launch {
             val cmd = CommandBuilder.build(0x03, 0x00, 0x00)
@@ -166,6 +176,7 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    @androidx.annotation.RequiresPermission(android.Manifest.permission.BLUETOOTH_CONNECT)
     fun disconnectDevice() {
         deviceRepository.disconnect()
         _isConnected.value = false
