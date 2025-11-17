@@ -12,8 +12,15 @@ class DeviceRepository(context: Context) {
 
     private val bluetoothManager = BluetoothManager(context)
 
+    // ✅ 新增：调用 BluetoothManager 的扫描功能
+    @RequiresPermission(allOf = [Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT])
+    fun scanForDevices(): Flow<String> {
+        return bluetoothManager.scanForBleDevices()
+    }
+
+    // ✅ 重命名：getDevices -> getBondedDevices
     @RequiresApi(Build.VERSION_CODES.S)
-    fun getDevices(): Flow<List<String>> {
+    fun getBondedDevices(): Flow<List<String>> {
         return bluetoothManager.getBondedDevices()
     }
 
@@ -27,12 +34,16 @@ class DeviceRepository(context: Context) {
         return bluetoothManager.sendCommand(command)
     }
 
-    fun readResponse(): ByteArray? {
-        return bluetoothManager.readResponse()
+    fun setDataListener(callback: (ByteArray) -> Unit) {
+        bluetoothManager.setDataListener(callback)
     }
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
     fun disconnect() {
         bluetoothManager.disconnect()
+    }
+
+    fun setBluetoothMode(mode: BluetoothManager.BluetoothMode) {
+        bluetoothManager.setMode(mode)
     }
 }

@@ -42,6 +42,12 @@ import com.example.ea.ui.device.components.PetSelectionDialog
 import com.example.ea.viewmodel.DeviceViewModel
 import com.example.ea.viewmodel.PersonalViewModel
 import com.example.ea.viewmodel.PetViewModel
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Checkbox
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 
 @RequiresApi(Build.VERSION_CODES.S)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,9 +63,7 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
         val isDetecting by viewModel.isDetecting.collectAsState()
         val activeRecord by viewModel.activeRecord.collectAsState()
 
-        remember { mutableStateOf(false) }
-        remember { mutableStateOf(false) }
-        remember { mutableStateOf(false) }
+        val isScanning by viewModel.isScanning.collectAsState()
 
         var selectedDevice by remember { mutableStateOf<String?>(null) }
         var selectedTimedDuration by remember { mutableStateOf("6 小时") }
@@ -136,7 +140,7 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
                     expanded = expanded,
                     onDismissRequest = { expanded = false }
                 ) {
-                    bluetoothModes.forEach { mode -> // ✅ 这里定义了 mode
+                    bluetoothModes.forEach { mode ->
                         DropdownMenuItem(
                             text = { Text(mode) },
                             onClick = {
@@ -160,8 +164,9 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
                 selectedDevice = selectedDevice,
                 isConnected = isConnected,
                 isConnecting = isConnecting,
+                isScanning = isScanning,
                 onDeviceSelect = { selectedDevice = it },
-                onScan = { viewModel.scanDevices(context) },
+                onScan = { viewModel.scanForDevices(context) },
                 onConnect = { viewModel.connectToDevice(it, context) },
                 onDisconnect = { viewModel.disconnectDevice() }
             )
@@ -218,8 +223,78 @@ fun DeviceScreen(viewModel: DeviceViewModel = viewModel()) {
             Divider()
             Spacer(modifier = Modifier.height(12.dp))
 
-            // ✅ 检测状态区（组件）
             DetectionStatusSection(record = if (isDetecting) activeRecord else null)
+
+
+            // ✅ --- 调试模块 (已修改标签) ---
+            Spacer(modifier = Modifier.height(16.dp))
+            Divider()
+
+            // 1. 调试模式开关
+            val isDebugMode by viewModel.isDebugModeEnabled.collectAsState()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = isDebugMode,
+                    onCheckedChange = { viewModel.toggleDebugMode(it) }
+                )
+                Text("开启调试模式 (查看实时数据)")
+            }
+
+            // 2. 仅在开启时显示数据
+            if (isDebugMode) {
+                val latestRawDataList by viewModel.latestRawData.collectAsState()
+                val latestProcessedDataList by viewModel.latestProcessedData.collectAsState()
+
+                // ✅ 修改：更新标签
+                Text(
+                    "原始数据 (5个 16-bit 十进制 ADC 值):",
+                    style = MaterialTheme.typography.labelMedium
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(80.dp)
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+                        .padding(4.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Text(
+                        text = latestRawDataList.joinToString("\n"),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // ✅ 修改：更新标签
+                Text(
+                    "计算后数据 (4个最终十进制浮点值):",
+                    style = MaterialTheme.typography.labelMedium
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(150.dp)
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+                        .padding(4.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Text(
+                        text = latestProcessedDataList.joinToString("\n"),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+            }
+            // ✅ --- 调试模块结束 ---
+
+
         }
     }
 }

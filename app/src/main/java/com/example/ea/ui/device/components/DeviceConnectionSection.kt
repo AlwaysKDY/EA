@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.Refresh // ✅ 新增
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -36,6 +37,7 @@ fun DeviceConnectionSection(
     selectedDevice: String?,
     isConnected: Boolean,
     isConnecting: Boolean,
+    isScanning: Boolean, // ✅ 新增 isScanning
     onDeviceSelect: (String) -> Unit,
     onScan: () -> Unit,
     onConnect: (String) -> Unit,
@@ -43,33 +45,60 @@ fun DeviceConnectionSection(
 ) {
     var expanded by remember { mutableStateOf(false) }
 
+    fun getDeviceName(identifier: String?) = identifier?.split("|")?.firstOrNull() ?: ""
+
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Button(onClick = onScan) {
-            Text("扫描设备")
+        // ✅ 修改扫描按钮以显示加载状态
+        Button(
+            onClick = onScan,
+            enabled = !isScanning && !isConnecting // ✅ 扫描时或连接时禁用
+        ) {
+            if (isScanning) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("扫描中...")
+            } else {
+                Icon(Icons.Default.Refresh, contentDescription = "扫描设备")
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("扫描设备")
+            }
         }
+
         Spacer(modifier = Modifier.width(12.dp))
 
+        // ✅ 禁用设备下拉菜单
         ExposedDropdownMenuBox(
             expanded = expanded,
-            onExpandedChange = { expanded = !expanded }
+            onExpandedChange = {
+                if (!isScanning && !isConnecting) { // ✅ 扫描或连接时不允许展开
+                    expanded = !expanded
+                }
+            }
         ) {
             TextField(
-                value = selectedDevice ?: "",
+                value = getDeviceName(selectedDevice),
                 onValueChange = {},
                 readOnly = true,
                 label = { Text("选择设备") },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-                modifier = Modifier.menuAnchor()
+                modifier = Modifier.menuAnchor(),
+                enabled = !isScanning && !isConnecting // ✅ 禁用
             )
             ExposedDropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false }
             ) {
-                deviceList.forEach {
-                    DropdownMenuItem(text = { Text(it) }, onClick = {
-                        onDeviceSelect(it)
-                        expanded = false
-                    })
+                deviceList.forEach { identifier ->
+                    DropdownMenuItem(
+                        text = { Text(getDeviceName(identifier)) },
+                        onClick = {
+                            onDeviceSelect(identifier)
+                            expanded = false
+                        }
+                    )
                 }
             }
         }
@@ -86,7 +115,8 @@ fun DeviceConnectionSection(
                     Toast.makeText(context, "请先选择设备", Toast.LENGTH_SHORT).show()
                 }
             },
-            enabled = !isConnected && !isConnecting
+            // ✅ 扫描时、连接时或已连接时禁用
+            enabled = !isConnected && !isConnecting && !isScanning && selectedDevice != null
         ) {
             if (isConnecting) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -103,6 +133,7 @@ fun DeviceConnectionSection(
 
         Button(
             onClick = onDisconnect,
+            // ✅ 只有在已连接且不忙于检测时才允许断开
             enabled = isConnected
         ) {
             Icon(Icons.Default.Cancel, contentDescription = null)

@@ -8,6 +8,7 @@ import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothProfile
 import android.content.Context
+import android.os.Build
 import android.util.Log
 import androidx.annotation.RequiresPermission
 import java.util.UUID
@@ -15,12 +16,17 @@ import java.util.UUID
 class BleManager(
     private val context: Context,
     private val serviceUUID: UUID,
-    private val characteristicUUID: UUID
+    private val notifyCharUUID: UUID, // ✅ 修改：专门用于 Notify
+    private val writeCharUUID: UUID   // ✅ 新增：专门用于 Write
 ) {
     private var bluetoothGatt: BluetoothGatt? = null
     private var onDataReceived: ((ByteArray) -> Unit)? = null
     private var onConnectSuccess: (() -> Unit)? = null
     private var onConnectFailed: (() -> Unit)? = null
+
+    // ✅ 新增：持有特征的引用
+    private var notifyCharacteristic: BluetoothGattCharacteristic? = null
+    private var writeCharacteristic: BluetoothGattCharacteristic? = null
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
     fun connect(device: BluetoothDevice, onConnected: () -> Unit, onFailed: () -> Unit) {
@@ -37,42 +43,97 @@ class BleManager(
                 gatt.discoverServices()
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 Log.d("BleManager", "BLE Disconnected")
+                onConnectFailed?.invoke() // ✅ 在断开连接时也通知
             }
         }
 
+        @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT) // ✅ setNotification 需要权限
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
             if (status == BluetoothGatt.GATT_SUCCESS) {
+                val service = gatt.getService(serviceUUID)
+                if (service == null) {
+                    Log.e("BleManager", "Service $serviceUUID not found")
+                    onConnectFailed?.invoke()
+                    return
+                }
+
+                // ✅ 获取两个特征
+                notifyCharacteristic = service.getCharacteristic(notifyCharUUID)
+                writeCharacteristic = service.getCharacteristic(writeCharUUID)
+
+                if (notifyCharacteristic == null || writeCharacteristic == null) {
+                    Log.e("BleManager", "Characteristics not found (Notify: $notifyCharacteristic, Write: $writeCharacteristic)")
+                    onConnectFailed?.invoke()
+                    return
+                }
+
+                // ✅ 自动启用通知
+                setNotification(true)
                 onConnectSuccess?.invoke()
+
             } else {
+                Log.w("BleManager", "onServicesDiscovered received: $status")
                 onConnectFailed?.invoke()
             }
         }
 
-        override fun onCharacteristicChanged(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
-            onDataReceived?.invoke(characteristic.value)
+        // ✅ 修改：onCharacteristicChanged 现在是 V6 (API 33) 的，使用旧版兼容
+        override fun onCharacteristicChanged(
+            gatt: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic,
+            value: ByteArray
+        ) {
+            super.onCharacteristicChanged(gatt, characteristic, value)
+            if (characteristic.uuid == notifyCharUUID) {
+                onDataReceived?.invoke(value)
+            }
         }
 
-        override fun onCharacteristicRead(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
-            if (status == BluetoothGatt.GATT_SUCCESS) {
-                onDataReceived?.invoke(characteristic.value)
+        // 兼容 API < 33
+        @Deprecated("Used in API level 21-32")
+        override fun onCharacteristicChanged(
+            gatt: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic
+        ) {
+            super.onCharacteristicChanged(gatt, characteristic)
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                if (characteristic.uuid == notifyCharUUID) {
+                    onDataReceived?.invoke(characteristic.value)
+                }
             }
         }
     }
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
     fun setNotification(enable: Boolean) {
-        val char = bluetoothGatt?.getService(serviceUUID)?.getCharacteristic(characteristicUUID)
-        bluetoothGatt?.setCharacteristicNotification(char, enable)
-        val descriptor = char?.getDescriptor(UUID.fromString(CLIENT_CONFIG_UUID))
-        descriptor?.value = if (enable) BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE else BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE
-        descriptor?.let { bluetoothGatt?.writeDescriptor(it) }
+        if (notifyCharacteristic == null) return
+
+        bluetoothGatt?.setCharacteristicNotification(notifyCharacteristic, enable)
+        val descriptor = notifyCharacteristic?.getDescriptor(UUID.fromString(CLIENT_CONFIG_UUID))
+        descriptor?.let {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                bluetoothGatt?.writeDescriptor(it,
+                    if (enable) BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE else BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE
+                )
+            } else {
+                it.value = if (enable) BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE else BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE
+                bluetoothGatt?.writeDescriptor(it)
+            }
+        }
     }
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
     fun send(data: ByteArray) {
-        bluetoothGatt?.getService(serviceUUID)?.getCharacteristic(characteristicUUID)?.let {
-            it.value = data
-            bluetoothGatt?.writeCharacteristic(it)
+        if (writeCharacteristic == null || bluetoothGatt == null) return
+
+        // ✅ 使用 WH-BLE103 文档中指定的 Write Without Response [cite: 4261]
+        writeCharacteristic!!.writeType = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            bluetoothGatt?.writeCharacteristic(writeCharacteristic!!, data, writeCharacteristic!!.writeType)
+        } else {
+            writeCharacteristic!!.value = data
+            bluetoothGatt?.writeCharacteristic(writeCharacteristic)
         }
     }
 
@@ -82,6 +143,7 @@ class BleManager(
 
     @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
     fun disconnect() {
+        bluetoothGatt?.disconnect() // ✅ 调用 disconnect()
         bluetoothGatt?.close()
         bluetoothGatt = null
     }
