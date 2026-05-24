@@ -10,13 +10,16 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.example.ea.ui.theme.PeachPrimary
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -47,7 +50,8 @@ fun FindPasswordDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("找回密码") },
+        shape = RoundedCornerShape(24.dp),
+        title = { Text("找回密码 🔑") },
         text = {
             Column {
                 OutlinedTextField(
@@ -102,7 +106,9 @@ fun FindPasswordDialog(
                     Button(
                         onClick = { onSendCode(inputUsername, inputEmail) },
                         modifier = Modifier.weight(1f),
-                        enabled = canResend.value && !isSending.value
+                        enabled = canResend.value && !isSending.value,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = PeachPrimary)
                     ) {
                         when {
                             isSending.value -> Text("发送中...")
@@ -114,9 +120,11 @@ fun FindPasswordDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
-                onReset(inputUsername, inputEmail, newPassword, code)
-            }) {
+            Button(
+                onClick = { onReset(inputUsername, inputEmail, newPassword, code) },
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = PeachPrimary)
+            ) {
                 Text("确认修改")
             }
         },

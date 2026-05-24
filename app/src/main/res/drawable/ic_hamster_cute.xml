@@ -1,0 +1,33 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="120dp" android:height="120dp" android:viewportWidth="120" android:viewportHeight="120">
+    <!-- 身体（金黄胖圆） -->
+    <path android:fillColor="#FFCC80" android:pathData="M60,95 C38,95 22,78 22,60 C22,42 38,30 60,30 C82,30 98,42 98,60 C98,78 82,95 60,95 Z"/>
+    <!-- 左耳（小圆） -->
+    <path android:fillColor="#FFCC80" android:pathData="M32,38 A10,10 0 1,1 32,38.01 Z"/>
+    <!-- 右耳 -->
+    <path android:fillColor="#FFCC80" android:pathData="M88,38 A10,10 0 1,1 88,38.01 Z"/>
+    <!-- 左耳内 -->
+    <path android:fillColor="#FFAB91" android:pathData="M32,38 A6,6 0 1,1 32,38.01 Z"/>
+    <!-- 右耳内 -->
+    <path android:fillColor="#FFAB91" android:pathData="M88,38 A6,6 0 1,1 88,38.01 Z"/>
+    <!-- 面部白色（腮帮子区域） -->
+    <path android:fillColor="#FFF9C4" android:pathData="M60,90 C46,90 38,79 38,68 C38,58 46,52 60,52 C74,52 82,58 82,68 C82,79 74,90 60,90 Z"/>
+    <!-- 左眼 -->
+    <path android:fillColor="#4E342E" android:pathData="M46,57 A5,6 0 1,1 46,57.01 Z"/>
+    <!-- 右眼 -->
+    <path android:fillColor="#4E342E" android:pathData="M74,57 A5,6 0 1,1 74,57.01 Z"/>
+    <!-- 眼睛高光左 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M44,55 A2,2 0 1,1 44,55.01 Z"/>
+    <!-- 眼睛高光右 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M72,55 A2,2 0 1,1 72,55.01 Z"/>
+    <!-- 鼻子 -->
+    <path android:fillColor="#FF8A65" android:pathData="M57,69 Q60,66 63,69 Q60,72 57,69 Z"/>
+    <!-- 嘴 -->
+    <path android:fillColor="#00000000" android:strokeColor="#A1887F" android:strokeWidth="1.5" android:pathData="M56,71 C53,76 49,76 47,75 M64,71 C67,76 71,76 73,75"/>
+    <!-- 腮红左 -->
+    <path android:fillColor="#FFCDD2" android:pathData="M35,66 A6,4 0 1,1 35,66.01 Z"/>
+    <!-- 腮红右 -->
+    <path android:fillColor="#FFCDD2" android:pathData="M85,66 A6,4 0 1,1 85,66.01 Z"/>
+    <!-- 鼓鼓的腮帮（金黄色侧面凸出） -->
+    <path android:fillColor="#FFB74D" android:pathData="M22,62 A8,6 0 1,1 22,62.01 Z"/>
+    <path android:fillColor="#FFB74D" android:pathData="M98,62 A8,6 0 1,1 98,62.01 Z"/>
+</vector>

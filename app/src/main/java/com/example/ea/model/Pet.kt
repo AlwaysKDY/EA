@@ -22,5 +22,6 @@ data class Pet(
     val age: Int,
     val gender: String,
     val history: String? = null,
-    val note: String? = null
+    val note: String? = null,
+    val avatarUri: String? = null // 宠物头像URI
 )

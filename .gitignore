@@ -13,3 +13,5 @@
 .externalNativeBuild
 .cxx
 local.properties
+/screenshots
+build_output*.txt

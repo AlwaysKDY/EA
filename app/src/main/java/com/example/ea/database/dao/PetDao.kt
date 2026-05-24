@@ -24,4 +24,7 @@ interface PetDao {
 
     @Query("SELECT * FROM pet WHERE id = :petId")
     suspend fun getPetById(petId: Int): Pet?
+
+    @Query("UPDATE pet SET avatarUri = :uri WHERE id = :petId")
+    suspend fun updateAvatar(petId: Int, uri: String)
 }

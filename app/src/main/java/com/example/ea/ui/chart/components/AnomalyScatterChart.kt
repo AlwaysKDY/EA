@@ -6,10 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import com.example.ea.model.DataPointEntity
-import com.example.ea.ui.chart.components.charts.CaAnomalyChart
-import com.example.ea.ui.chart.components.charts.KAnomalyChart
-import com.example.ea.ui.chart.components.charts.NaAnomalyChart
-import com.example.ea.ui.chart.components.charts.PhAnomalyChart
+
 
 @Composable
 fun AnomalyScatterChart(data: List<DataPointEntity>) {

@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-
+    id("app.cash.paparazzi")
     id("kotlin-kapt")
 }
 
@@ -42,11 +42,7 @@ android {
         compose = true
     }
 
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.10" // 可按 BOM 调整
-    }
-
-    packagingOptions {
+    packaging {
         resources {
             excludes += "/META-INF/NOTICE.md"
             excludes += "/META-INF/LICENSE.md"
@@ -82,6 +78,8 @@ dependencies {
     implementation("com.sun.mail:android-activation:1.6.7")
 
     implementation("androidx.datastore:datastore-preferences:1.0.0")
+
+    implementation("io.coil-kt:coil-compose:2.6.0")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

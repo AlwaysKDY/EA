@@ -6,9 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.ea.database.AppDatabase
 import com.example.ea.model.ConsultComment
 import com.example.ea.model.DataPointEntity
+import com.example.ea.model.RecordEntity
 import com.example.ea.model.RecordWithUserAndPet
 import com.example.ea.repository.RecordRepository
-import com.example.ea.util.insertMockContinuousRecord
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -28,9 +28,11 @@ class RecordViewModel(application: Application) : AndroidViewModel(application) 
     val diagnosis: StateFlow<String?> = _diagnosis
 
     var currentUserId: Int = -1
-    var currentUserRole: String = "user" // or "doctor"
+    var currentUserRole: String = "user"
 
     val comments = MutableStateFlow<List<ConsultComment>>(emptyList())
+
+    private var sampleInserted = false
 
     fun loadConsultComments(recordId: Long) {
         viewModelScope.launch {
@@ -54,6 +56,15 @@ class RecordViewModel(application: Application) : AndroidViewModel(application) 
 
     fun loadRecords() {
         viewModelScope.launch {
+            // 插入样例数据（仅一次，currentUserId != -1 表示已设置）
+            if (!sampleInserted && currentUserId != -1) {
+                val existing = repository.getUserRecordsWithPet(currentUserId)
+                if (existing.isEmpty()) {
+                    insertSampleRecords()
+                }
+                sampleInserted = true
+            }
+
             val records = when (currentUserRole) {
                 "doctor" -> {
                     val own = repository.getUserRecordsWithPet(currentUserId)
@@ -63,6 +74,60 @@ class RecordViewModel(application: Application) : AndroidViewModel(application) 
                 else -> repository.getUserRecordsWithPet(currentUserId)
             }
             _recordList.value = records
+        }
+    }
+
+    private suspend fun insertSampleRecords() {
+        val now = System.currentTimeMillis()
+        val samples = listOf(
+            RecordEntity(
+                userId = currentUserId,
+                deviceName = "EA-Monitor-01",
+                timestamp = now - 86400000L * 2, // 2天前
+                mode = "定时",
+                duration = 21600,
+                interval = 60,
+                diagnosis = "✅ 检测正常，建议继续监测",
+                petId = null
+            ),
+            RecordEntity(
+                userId = currentUserId,
+                deviceName = "EA-Monitor-01",
+                timestamp = now - 86400000L, // 1天前
+                mode = "连续",
+                duration = 1800,
+                interval = null,
+                diagnosis = "⚠️ 警告：pH 偏低，可能存在酸中毒风险",
+                petId = null
+            ),
+            RecordEntity(
+                userId = currentUserId,
+                deviceName = "EA-Sensor-02",
+                timestamp = now - 3600000L * 6, // 6小时前
+                mode = "定时",
+                duration = 43200,
+                interval = 300,
+                diagnosis = "✅ 检测正常，建议继续监测",
+                petId = null
+            )
+        )
+
+        for (record in samples) {
+            val recordId = repository.insertOnlyRecord(record)
+            // 为每条记录插入几个数据点
+            val baseTime = record.timestamp
+            val points = (1..5).map { i ->
+                DataPointEntity(
+                    recordId = recordId,
+                    timestamp = baseTime + i * 60000L,
+                    na = 135f + (Math.random() * 10).toFloat(),
+                    k = 3.5f + (Math.random() * 1.5).toFloat(),
+                    ca = 2.1f + (Math.random() * 0.5).toFloat(),
+                    ph = if (record.diagnosis?.contains("偏低") == true) 6.5f + (Math.random() * 0.3).toFloat()
+                         else 7.2f + (Math.random() * 0.4).toFloat()
+                )
+            }
+            repository.insertOnlyPoints(points)
         }
     }
 
@@ -92,20 +157,6 @@ class RecordViewModel(application: Application) : AndroidViewModel(application) 
             } else {
                 _diagnosis.value = "⚠️ 无数据可诊断"
             }
-        }
-    }
-
-    fun insertMockData() {
-        viewModelScope.launch {
-            insertMockContinuousRecord(
-                recordDao = db.recordDao(),
-                dataPointDao = db.dataPointDao(),
-                userId = 1,                  // ✅ 默认用户 ID
-                petId = 1,                  // ✅ 默认宠物 ID
-                deviceName = "BLE-TEST",   // ✅ 默认设备名
-                durationSeconds = 3600,     // ✅ 1小时
-                samplingIntervalSeconds = 60
-            )
         }
     }
 }

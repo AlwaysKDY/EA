@@ -17,4 +17,7 @@ interface UserDao {
 
     @Update
     suspend fun update(user: User)
+
+    @Query("UPDATE user SET avatarUri = :uri WHERE id = :userId")
+    suspend fun updateAvatar(userId: Int, uri: String)
 }

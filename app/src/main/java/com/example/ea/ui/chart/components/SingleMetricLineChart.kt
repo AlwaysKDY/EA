@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.example.ea.model.DataPointEntity
-import com.example.ea.ui.chart.components.charts.LineChartView
 import com.github.mikephil.charting.data.Entry
 import java.text.SimpleDateFormat
 import java.util.Date

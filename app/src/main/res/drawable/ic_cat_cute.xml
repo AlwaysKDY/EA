@@ -1,0 +1,29 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="120dp" android:height="120dp" android:viewportWidth="120" android:viewportHeight="120">
+    <!-- 猫咪可爱图标 -->
+    <!-- 身体 -->
+    <path android:fillColor="#FF8A65" android:pathData="M60,95 C40,95 25,80 25,65 C25,45 40,35 60,35 C80,35 95,45 95,65 C95,80 80,95 60,95 Z" />
+    <!-- 左耳 -->
+    <path android:fillColor="#FF8A65" android:pathData="M35,40 L28,15 L50,35 Z" />
+    <!-- 右耳 -->
+    <path android:fillColor="#FF8A65" android:pathData="M85,40 L92,15 L70,35 Z" />
+    <!-- 左耳内部 -->
+    <path android:fillColor="#FFAB91" android:pathData="M37,38 L32,20 L48,36 Z" />
+    <!-- 右耳内部 -->
+    <path android:fillColor="#FFAB91" android:pathData="M83,38 L88,20 L72,36 Z" />
+    <!-- 左眼 -->
+    <path android:fillColor="#4E342E" android:pathData="M45,55 A5,6 0 1,1 45,55.01 Z" />
+    <!-- 右眼 -->
+    <path android:fillColor="#4E342E" android:pathData="M75,55 A5,6 0 1,1 75,55.01 Z" />
+    <!-- 眼睛高光左 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M43,53 A2,2 0 1,1 43,53.01 Z" />
+    <!-- 眼睛高光右 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M73,53 A2,2 0 1,1 73,53.01 Z" />
+    <!-- 鼻子 -->
+    <path android:fillColor="#E57373" android:pathData="M57,65 L60,62 L63,65 Z" />
+    <!-- 嘴巴 -->
+    <path android:fillColor="@android:color/transparent" android:strokeColor="#4E342E" android:strokeWidth="1.5" android:pathData="M60,65 C55,72 50,72 48,70 M60,65 C65,72 70,72 72,70" />
+    <!-- 左腮红 -->
+    <path android:fillColor="#FFCDD2" android:pathData="M35,62 A6,4 0 1,1 35,62.01 Z" />
+    <!-- 右腮红 -->
+    <path android:fillColor="#FFCDD2" android:pathData="M85,62 A6,4 0 1,1 85,62.01 Z" />
+</vector>

@@ -11,6 +11,7 @@ data class User(
     val salt: String,           // 加密用的盐
     val email: String,          // 注册邮箱
     val createdAt: Long = System.currentTimeMillis(),
-    val role: String = "user" // "user" 或 "doctor"
+    val role: String = "user", // "user" 或 "doctor"
+    val avatarUri: String? = null // 用户头像URI
 )
 

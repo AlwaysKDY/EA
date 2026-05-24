@@ -1,4 +1,4 @@
-package com.example.ea.ui.chart.components.charts
+package com.example.ea.ui.chart.components
 
 import android.graphics.Color
 import android.view.ViewGroup

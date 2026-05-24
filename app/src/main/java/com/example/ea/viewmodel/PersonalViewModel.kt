@@ -6,6 +6,7 @@ import androidx.annotation.RequiresApi
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ea.datastore.AppPreferences
+import com.example.ea.database.AppDatabase
 import com.example.ea.model.User
 import com.example.ea.repository.UserRepository
 import com.example.ea.repository.UserRepository.LoginResult
@@ -13,11 +14,14 @@ import com.example.ea.util.EmailSender
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class PersonalViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repo = UserRepository(application)
+    private val db = AppDatabase.getInstance(application)
 
     private val _loginState = MutableStateFlow<LoginState>(LoginState.LoggedOut)
     val loginState: StateFlow<LoginState> = _loginState
@@ -34,23 +38,43 @@ class PersonalViewModel(application: Application) : AndroidViewModel(application
     val isSendingCode = MutableStateFlow(false)
     val canResend = MutableStateFlow(true)
 
-    private lateinit var prefs: AppPreferences
+    // 提前初始化，避免 lateinit 未初始化崩溃
+    private val prefs: AppPreferences = AppPreferences(application)
+
+    // 永久账号，初始占位，init 中确保 DB 中存在后更新为真实行
+    private var permanentUser = User(
+        id = -999, username = "111", password = "", salt = "", email = "admin@ea.com", role = "user"
+    )
 
     init {
         viewModelScope.launch {
-            prefs = AppPreferences(getApplication())
-            prefs.isLoggedIn.collect { loggedIn ->
-                if (loggedIn) {
-                    prefs.lastUsername.collect { name ->
-                        name?.let {
-                            val user = repo.findUser(it)
-                            if (user != null) {
-                                _loggedInUser.value = it
-                                _currentUser.value = user
-                                _loginState.value = LoginState.Success("自动登录")
-                                emailInput.value = user.email
-                            }
-                        }
+            // 确保永久账号 111 在 DB 中存在（Pet FK 约束需要）
+            var dbUser111 = repo.findUser("111")
+            if (dbUser111 == null) {
+                db.userDao().insert(
+                    User(username = "111", password = "__bypass__", salt = "", email = "admin@ea.com", role = "user")
+                )
+                dbUser111 = repo.findUser("111")
+            }
+            dbUser111?.let { permanentUser = it }
+
+            prefs.isLoggedIn.combine(prefs.lastUsername) { loggedIn, name ->
+                if (loggedIn && name != null) name else null
+            }.collect { name ->
+                if (name != null) {
+                    // 永久账号绕过密码验证
+                    if (name == "111") {
+                        _loggedInUser.value = "111"
+                        _currentUser.value = permanentUser
+                        _loginState.value = LoginState.Success("自动登录")
+                        return@collect
+                    }
+                    val user = repo.findUser(name)
+                    if (user != null) {
+                        _loggedInUser.value = name
+                        _currentUser.value = user
+                        _loginState.value = LoginState.Success("自动登录")
+                        emailInput.value = user.email
                     }
                 }
             }
@@ -113,6 +137,14 @@ class PersonalViewModel(application: Application) : AndroidViewModel(application
     @RequiresApi(Build.VERSION_CODES.O)
     fun login(username: String, password: String) {
         viewModelScope.launch {
+            // 永久账号 111/111 - 完全硬编码绕过密码验证
+            if (username == "111" && password == "111") {
+                prefs.setLogin("111")
+                _loggedInUser.value = "111"
+                _currentUser.value = permanentUser
+                _loginState.value = LoginState.Success("登录成功")
+                return@launch
+            }
             when (repo.login(username, password)) {
                 is LoginResult.Success -> {
                     val user = repo.findUser(username)
@@ -163,6 +195,20 @@ class PersonalViewModel(application: Application) : AndroidViewModel(application
             } else {
                 LoginState.Failure("密码重置失败")
             }
+        }
+    }
+
+    fun updateUserAvatar(uri: String) {
+        viewModelScope.launch {
+            val user = _currentUser.value ?: return@launch
+            if (user.username == "111") {
+                // 永久账号不持久化头像（仅内存）
+                _currentUser.value = user.copy(avatarUri = uri)
+                permanentUser = permanentUser.copy(avatarUri = uri)
+                return@launch
+            }
+            db.userDao().updateAvatar(user.id, uri)
+            _currentUser.value = user.copy(avatarUri = uri)
         }
     }
 }

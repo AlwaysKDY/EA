@@ -1,0 +1,36 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="200dp" android:height="200dp" android:viewportWidth="200" android:viewportHeight="200">
+    <!-- 启动页 logo - 猫狗组合 + 爱心 -->
+    <!-- 背景圆 -->
+    <path android:fillColor="#FFF3E0" android:pathData="M100,100 m-90,0 a90,90 0 1,1 180,0 a90,90 0 1,1 -180,0" />
+    <!-- 猫咪（左侧） -->
+    <path android:fillColor="#FF8A65" android:pathData="M65,130 C50,130 40,118 40,105 C40,90 50,82 65,82 C80,82 88,90 88,105 C88,118 80,130 65,130 Z" />
+    <!-- 猫耳左 -->
+    <path android:fillColor="#FF8A65" android:pathData="M48,88 L44,68 L60,84 Z" />
+    <!-- 猫耳右 -->
+    <path android:fillColor="#FF8A65" android:pathData="M82,88 L86,68 L72,84 Z" />
+    <!-- 猫耳内 -->
+    <path android:fillColor="#FFAB91" android:pathData="M50,86 L47,72 L58,83 Z" />
+    <path android:fillColor="#FFAB91" android:pathData="M80,86 L83,72 L72,83 Z" />
+    <!-- 猫左眼 -->
+    <path android:fillColor="#4E342E" android:pathData="M55,100 A3,4 0 1,1 55,100.01 Z" />
+    <!-- 猫右眼 -->
+    <path android:fillColor="#4E342E" android:pathData="M75,100 A3,4 0 1,1 75,100.01 Z" />
+    <!-- 猫鼻子 -->
+    <path android:fillColor="#E57373" android:pathData="M63,108 L65,105 L67,108 Z" />
+    <!-- 小狗（右侧） -->
+    <path android:fillColor="#FFCC80" android:pathData="M135,130 C120,130 112,118 112,105 C112,90 120,82 135,82 C150,82 160,90 160,105 C160,118 150,130 135,130 Z" />
+    <!-- 狗耳左 -->
+    <path android:fillColor="#A1887F" android:pathData="M115,90 C110,82 108,95 112,102 L120,95 Z" />
+    <!-- 狗耳右 -->
+    <path android:fillColor="#A1887F" android:pathData="M155,90 C160,82 162,95 158,102 L150,95 Z" />
+    <!-- 狗脸白色 -->
+    <path android:fillColor="#FFF3E0" android:pathData="M135,125 C125,125 118,118 118,110 C118,102 125,97 135,97 C145,97 152,102 152,110 C152,118 145,125 135,125 Z" />
+    <!-- 狗左眼 -->
+    <path android:fillColor="#4E342E" android:pathData="M127,103 A3,3.5 0 1,1 127,103.01 Z" />
+    <!-- 狗右眼 -->
+    <path android:fillColor="#4E342E" android:pathData="M143,103 A3,3.5 0 1,1 143,103.01 Z" />
+    <!-- 狗鼻子 -->
+    <path android:fillColor="#4E342E" android:pathData="M132,110 Q135,107 138,110 Q135,113 132,110 Z" />
+    <!-- 中间爱心 -->
+    <path android:fillColor="#E57373" android:pathData="M100,75 C95,65 85,65 85,73 C85,82 100,92 100,92 C100,92 115,82 115,73 C115,65 105,65 100,75 Z" />
+</vector>

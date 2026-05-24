@@ -2,56 +2,62 @@ package com.example.ea.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+private val WarmLightColorScheme = lightColorScheme(
+    primary = PeachPrimary,
+    onPrimary = TextOnPrimary,
+    primaryContainer = PeachPrimaryLight,
+    onPrimaryContainer = TextPrimary,
+    secondary = CoralSecondary,
+    onSecondary = TextOnPrimary,
+    secondaryContainer = SoftPink,
+    onSecondaryContainer = TextPrimary,
+    tertiary = SunshineYellow,
+    onTertiary = TextPrimary,
+    tertiaryContainer = LightPink,
+    onTertiaryContainer = TextPrimary,
+    background = WarmBackground,
+    onBackground = TextPrimary,
+    surface = WarmSurface,
+    onSurface = TextPrimary,
+    surfaceVariant = WarmSurfaceVariant,
+    onSurfaceVariant = TextSecondary,
+    outline = SoftPink,
+    outlineVariant = DividerColor,
+    error = Color(0xFFE57373),
+    onError = Color.White,
+    errorContainer = Color(0xFFFFCDD2),
+    onErrorContainer = Color(0xFFB71C1C),
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+val PetShapes = Shapes(
+    extraSmall = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(16.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 @Composable
 fun EATheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
+    // 始终使用温馨暖色主题，不使用动态颜色
+    val colorScheme = WarmLightColorScheme
 
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
+        shapes = PetShapes,
         content = content
     )
 }

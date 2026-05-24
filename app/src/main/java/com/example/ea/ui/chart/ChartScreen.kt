@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -21,6 +22,7 @@ import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -40,6 +42,8 @@ import com.example.ea.ui.chart.components.MovingChart
 import com.example.ea.ui.chart.components.RadarChart
 import com.example.ea.ui.chart.components.SingleMetricLineChart
 import com.example.ea.ui.chart.components.StackedBarChart
+import com.example.ea.ui.theme.PeachPrimary
+import com.example.ea.ui.theme.WarmBackground
 import com.example.ea.viewmodel.PersonalViewModel
 import com.example.ea.viewmodel.RecordViewModel
 
@@ -71,19 +75,25 @@ fun ChartScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("检测详情") },
+                title = { Text("🐾 检测详情") },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "返回")
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = WarmBackground
+                )
             )
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { viewModel.diagnoseRecord(recordId) },
                 icon = { Icon(Icons.Default.MedicalInformation, contentDescription = "诊断") },
-                text = { Text("一键问诊") }
+                text = { Text("一键问诊") },
+                shape = RoundedCornerShape(18.dp),
+                containerColor = PeachPrimary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             )
         }
     ) { paddingValues ->

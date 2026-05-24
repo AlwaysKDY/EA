@@ -1,4 +1,4 @@
-package com.example.ea.ui.chart.components.charts
+package com.example.ea.ui.chart.components
 
 import android.graphics.Color
 import android.view.ViewGroup
@@ -25,7 +25,7 @@ fun LineChartView(
     timeLabels: List<String>? = null,
     lineColor: Int = Color.BLUE,
     yAxisLabel: String = "mmol/L",
-    yMin: Float = 0f,
+    yMin: Float = 120f,
     dynamicYMax: Float? = null
 ) {
     Box(
